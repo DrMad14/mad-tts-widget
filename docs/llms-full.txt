@@ -1,6 +1,6 @@
 # Mad TTS Widget (v1.2.0) — Complete Reference
 
-Mad TTS Widget is a free, open-source (GNU GPLv3), dark-mode Windows 10 and Windows 11 desktop Text-to-Speech (TTS) widget built with PySide6 and Microsoft Edge Neural Voices (`edge-tts`), featuring automatic offline fallback (`pyttsx3`), an Antigravity `Stop` hook, mixed-language TTS segmentation, live audio output switching, and hardware keyboard media key support.
+Mad TTS Widget is free TTS software (GNU GPLv3) for Windows 10 and Windows 11: a dark-mode Floating Pill and Taskbar-Docked Antigravity TTS widget built with PySide6 and Microsoft Edge Neural Voices (`edge-tts`), featuring automatic offline TTS fallback (`pyttsx3`), Bangla TTS + English mixed-language segmentation, live audio output switching, and hardware keyboard media key support.
 
 - **Launch Website:** https://drmad14.github.io/mad-tts-widget/
 - **Direct Portable Windows Download (No Python Required):** https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip

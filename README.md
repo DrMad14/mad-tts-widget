@@ -5,6 +5,11 @@
 <h1 align="center">Mad TTS Widget</h1>
 
 <p align="center">
+  <a href="https://drmad14.github.io/mad-tts-widget/"><strong>Launch Website &amp; Tutorials</strong></a> ·
+  <a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip"><strong>Download Portable Windows ZIP (v1.2.0)</strong></a>
+</p>
+
+<p align="center">
   A lightweight, free, dark-mode Windows 10/11 <strong>Floating Pill</strong> &amp; <strong>Taskbar-Docked TTS Bar</strong> that reads your latest <strong>Antigravity</strong> replies, highlighted text, or Windows clipboard aloud using Microsoft neural voices (with automatic 100% offline fallback).
 </p>
 

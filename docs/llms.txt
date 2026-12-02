@@ -1,6 +1,6 @@
 # Mad TTS Widget
 
-> A lightweight, free, dark-mode Windows 10/11 Floating Pill and Taskbar-Docked neural Text-to-Speech (TTS) widget with an Antigravity `Stop` hook, mixed-language voice auto-switching (Bangla, English, Hindi, Arabic, Japanese, Korean, Chinese, Cyrillic), live audio device switching, hardware media key controls, and automatic offline fallback (`pyttsx3`).
+> Free TTS software for Windows 10 and Windows 11: a lightweight, dark-mode Floating Pill and Taskbar-Docked Antigravity TTS widget with 318+ neural voices, Bangla TTS mixed-language auto-switching, live audio device switching, hardware media key controls, and automatic offline TTS fallback (`pyttsx3`).
 
 ## Downloads & Source
 
