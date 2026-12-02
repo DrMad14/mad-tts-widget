@@ -43,6 +43,7 @@
 2. Clone or download this repository, then double-click **`setup.bat`**.
    - Creates an isolated `.venv` and installs dependencies (`PySide6`, `edge-tts`, `pyttsx3`, `pynput`).
    - Generates `mad_tts.ico` and compiles `MadTTSWidget.exe` using Windows' built-in `.NET` compiler.
+   - Adds **Mad TTS Widget** to your Windows Start Menu & Windows Search.
    - Safely merges the `mad-tts-stop` hook into `%USERPROFILE%\.gemini\config\hooks.json`.
 3. Double-click **`MadTTSWidget.exe`** (or `launch.vbs`) to launch silently.
 

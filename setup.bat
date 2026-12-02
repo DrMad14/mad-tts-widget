@@ -51,6 +51,8 @@ set "CSC=C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if exist "%CSC%" (
     echo Compiling MadTTSWidget.exe...
     "%CSC%" /nologo /target:winexe /optimize+ /win32icon:"mad_tts.ico" /out:"MadTTSWidget.exe" "launcher.cs"
+    echo Adding Start Menu shortcut for Windows Search...
+    powershell -NoProfile -Command "$lnk=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Mad TTS Widget.lnk'; $ws=New-Object -ComObject WScript.Shell; $s=$ws.CreateShortcut($lnk); $s.TargetPath='%APP_DIR%\MadTTSWidget.exe'; $s.WorkingDirectory='%APP_DIR%'; $s.Description='Mad TTS Widget'; $s.IconLocation='%APP_DIR%\mad_tts.ico,0'; $s.Save()"
 ) else (
     echo [WARN] .NET csc.exe not found; use launch.vbs to start silently.
 )
