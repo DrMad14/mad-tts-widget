@@ -13,7 +13,7 @@ DATA_DIR = BASE_DIR / "data"
 LATEST_FILE = DATA_DIR / "latest_reply.txt"
 HISTORY_FILE = DATA_DIR / "history.json"
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 GITHUB_REPO = "DrMad14/mad-tts-widget"
 
 SPEED_OPTIONS = [1.0, 1.25, 1.5, 1.75, 2.0]

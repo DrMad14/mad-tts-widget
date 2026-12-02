@@ -219,19 +219,28 @@ class MiniToast(QWidget):
 def format_hotkey_display(pynput_combo: str) -> str:
     if not pynput_combo:
         return "Not set"
-    return (
-        pynput_combo.replace("<ctrl>", "Ctrl")
-        .replace("<shift>", "Shift")
-        .replace("<alt>", "Alt")
-        .upper()
-        .replace("CTRL", "Ctrl")
-        .replace("SHIFT", "Shift")
-        .replace("ALT", "Alt")
-    )
+    nice = []
+    for tok in pynput_combo.split("+"):
+        t = tok.strip()
+        low = t.lower()
+        if low == "<ctrl>":
+            nice.append("Ctrl")
+        elif low == "<alt>":
+            nice.append("Alt")
+        elif low == "<shift>":
+            nice.append("Shift")
+        elif low == "<win>":
+            nice.append("Win")
+        elif low.startswith("<") and low.endswith(">"):
+            inner = low[1:-1].replace("_", " ")
+            nice.append(inner.upper() if inner.startswith("f") and inner[1:].isdigit() else inner.title())
+        else:
+            nice.append(t.upper() if len(t) == 1 else t)
+    return "+".join(nice)
 
 
 class HotkeyRecorder(QPushButton):
-    """Click-to-record global hotkey button emitting pynput-formatted combos."""
+    """Click-to-record global hotkey button allowing ANY single key or combo."""
 
     hotkey_changed = Signal(str)
     recording_changed = Signal(bool)
@@ -250,6 +259,7 @@ class HotkeyRecorder(QPushButton):
         Qt.Key.Key_Tab: "<tab>",
         Qt.Key.Key_Backspace: "<backspace>",
         Qt.Key.Key_Delete: "<delete>",
+        Qt.Key.Key_Insert: "<insert>",
         Qt.Key.Key_Home: "<home>",
         Qt.Key.Key_End: "<end>",
         Qt.Key.Key_PageUp: "<page_up>",
@@ -258,6 +268,22 @@ class HotkeyRecorder(QPushButton):
         Qt.Key.Key_Down: "<down>",
         Qt.Key.Key_Left: "<left>",
         Qt.Key.Key_Right: "<right>",
+        Qt.Key.Key_Pause: "<pause>",
+        Qt.Key.Key_Print: "<print_screen>",
+        Qt.Key.Key_ScrollLock: "<scroll_lock>",
+    }
+    _PUNCT_VK_MAP = {
+        0xC0: "`",
+        0xBD: "-",
+        0xBB: "=",
+        0xDB: "[",
+        0xDD: "]",
+        0xDC: "\\",
+        0xBA: ";",
+        0xDE: "'",
+        0xBC: ",",
+        0xBE: ".",
+        0xBF: "/",
     }
 
     def __init__(self, combo: str = "", parent: QWidget | None = None) -> None:
@@ -292,7 +318,7 @@ class HotkeyRecorder(QPushButton):
 
     def _refresh_label(self) -> None:
         if self._recording:
-            self.setText("Press keys… (Esc cancels)")
+            self.setText("Press any key… (Esc cancels)")
         else:
             self.setText(format_hotkey_display(self._combo))
 
@@ -318,33 +344,36 @@ class HotkeyRecorder(QPushButton):
             parts.append("<alt>")
         if mods & Qt.KeyboardModifier.ShiftModifier:
             parts.append("<shift>")
+        if mods & Qt.KeyboardModifier.MetaModifier:
+            parts.append("<win>")
 
-        key_token = self._key_to_token(key)
+        key_token = self._key_to_token(key, event.nativeVirtualKey(), mods)
         if not key_token:
-            event.accept()
-            return
-        # Require at least one modifier for single-letter/digit keys to prevent hijacking typing
-        if not parts and not key_token.startswith("<f"):
-            self.setText("Include Ctrl, Alt, or Shift…")
             event.accept()
             return
 
         parts.append(key_token)
         new_combo = "+".join(parts)
         self._combo = new_combo
-        self._set_recording(False)
         self.hotkey_changed.emit(new_combo)
+        self._set_recording(False)
         event.accept()
 
-    def _key_to_token(self, key: int) -> str:
+    def _key_to_token(self, key: int, native_vk: int, mods) -> str:
         if key in self._SPECIAL_NAMES:
             return self._SPECIAL_NAMES[key]
-        if Qt.Key.Key_F1 <= key <= Qt.Key.Key_F12:
+        if Qt.Key.Key_F1 <= key <= Qt.Key.Key_F24:
             return f"<f{key - Qt.Key.Key_F1 + 1}>"
+        if (mods & Qt.KeyboardModifier.KeypadModifier) and (Qt.Key.Key_0 <= key <= Qt.Key.Key_9):
+            return f"<num{key - Qt.Key.Key_0}>"
         if Qt.Key.Key_A <= key <= Qt.Key.Key_Z:
             return chr(ord("a") + (key - Qt.Key.Key_A))
         if Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
             return chr(ord("0") + (key - Qt.Key.Key_0))
+        if native_vk in self._PUNCT_VK_MAP:
+            return self._PUNCT_VK_MAP[native_vk]
+        if native_vk > 0:
+            return f"<vk:{native_vk}>"
         return ""
 
     def focusOutEvent(self, event) -> None:

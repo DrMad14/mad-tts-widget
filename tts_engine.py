@@ -16,7 +16,7 @@ import edge_tts
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
-from text_cleaner import detect_voice_for_text, split_sentences
+from text_cleaner import detect_voice_for_text, split_for_tts
 
 logger = logging.getLogger("agy_tts")
 
@@ -143,26 +143,53 @@ class _EdgeProducerThread(QThread):
 
 
 class ExportMp3Thread(QThread):
-    """Exports full cleaned text to a single .mp3 file via edge-tts."""
+    """Exports full cleaned text (including mixed languages) to a single .mp3 file."""
 
     finished_ok = Signal(str)
     failed = Signal(str)
 
-    def __init__(self, text: str, voice: str, speed: float, out_path: Path) -> None:
+    def __init__(
+        self,
+        text: str,
+        voice: str,
+        speed: float,
+        out_path: Path,
+        auto_detect_language: bool = True,
+    ) -> None:
         super().__init__()
         self.text = text
         self.voice = voice
         pct = int(round((speed - 1.0) * 100))
         self.rate = f"+{pct}%" if pct >= 0 else f"{pct}%"
         self.out_path = out_path
+        self.auto_detect_language = auto_detect_language
 
     def run(self) -> None:
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
             self.out_path.parent.mkdir(parents=True, exist_ok=True)
-            comm = edge_tts.Communicate(self.text, voice=self.voice, rate=self.rate)
-            loop.run_until_complete(comm.save(str(self.out_path)))
+            segments = split_for_tts(
+                self.text, auto_detect_language=self.auto_detect_language, max_chars=500
+            )
+            if not segments:
+                self.failed.emit("Nothing to export")
+                return
+
+            with self.out_path.open("wb") as out_f:
+                for seg in segments:
+                    target_voice = (
+                        detect_voice_for_text(seg, self.voice)
+                        if self.auto_detect_language
+                        else self.voice
+                    )
+                    tmp_seg = self.out_path.with_suffix(".part.mp3")
+                    comm = edge_tts.Communicate(seg, voice=target_voice, rate=self.rate)
+                    loop.run_until_complete(comm.save(str(tmp_seg)))
+                    if tmp_seg.exists():
+                        out_f.write(tmp_seg.read_bytes())
+                        tmp_seg.unlink(missing_ok=True)
+
             if not self.out_path.exists() or self.out_path.stat().st_size == 0:
                 self.failed.emit("Exported MP3 was empty")
                 return
@@ -318,7 +345,7 @@ class TTSEngine(QObject):
     ) -> None:
         """Stop any active playback immediately and speak the provided text."""
         self.stop(quiet=True)
-        chunks = split_sentences(text)
+        chunks = split_for_tts(text, auto_detect_language=auto_detect_language)
         if not chunks:
             self._set_state("idle", "Nothing to read")
             return

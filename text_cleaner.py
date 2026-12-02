@@ -134,6 +134,63 @@ _SCRIPT_VOICES: list[tuple[str, tuple[int, int], str, str]] = [
 _MALE_VOICE_HINTS = ("andrew", "brian", "ryan", "pradeep", "guy", "christopher", "eric", "roger")
 
 
+def _char_script(ch: str) -> str | None:
+    cp = ord(ch)
+    for name, (lo, hi), _, _ in _SCRIPT_VOICES:
+        if lo <= cp <= hi:
+            return name
+    if ch.isalpha():
+        return "latin"
+    return None
+
+
+def split_by_script(text: str) -> list[str]:
+    """Split mixed-language text into contiguous script runs (e.g. English + Bangla)."""
+    if not text.strip():
+        return []
+    runs: list[str] = []
+    buf: list[str] = []
+    cur_script: str | None = None
+
+    for ch in text:
+        sc = _char_script(ch)
+        if sc is not None:
+            if cur_script is not None and sc != cur_script:
+                seg = "".join(buf).strip()
+                if seg and any(c.isalnum() for c in seg):
+                    runs.append(seg)
+                buf = [ch]
+            else:
+                buf.append(ch)
+            cur_script = sc
+        else:
+            buf.append(ch)
+
+    tail = "".join(buf).strip()
+    if tail and any(c.isalnum() for c in tail):
+        runs.append(tail)
+    elif tail and runs:
+        runs[-1] = f"{runs[-1]}{tail}"
+    return runs
+
+
+def split_for_tts(
+    text: str, auto_detect_language: bool = True, max_chars: int = 240
+) -> list[str]:
+    """Split text into sentences and, when auto-detect is on, script-homogeneous runs."""
+    sentences = split_sentences(text, max_chars=max_chars)
+    if not auto_detect_language:
+        return sentences
+    out: list[str] = []
+    for sent in sentences:
+        runs = split_by_script(sent)
+        if runs:
+            out.extend(runs)
+        elif sent.strip():
+            out.append(sent.strip())
+    return out
+
+
 def detect_voice_for_text(text: str, default_voice: str) -> str:
     """Detect dominant non-Latin script (e.g., Bangla) and pick a matching neural voice."""
     if not text:
@@ -154,7 +211,8 @@ def detect_voice_for_text(text: str, default_voice: str) -> str:
         return default_voice
 
     best_name, best_count = max(counts.items(), key=lambda kv: kv[1])
-    if best_count >= 3 and (best_count / alpha_total) >= 0.15:
+    ratio = best_count / alpha_total
+    if (best_count >= 2 and ratio >= 0.30) or (best_count >= 3 and ratio >= 0.15):
         is_male = any(h in default_voice.lower() for h in _MALE_VOICE_HINTS)
         for name, _, male_v, female_v in _SCRIPT_VOICES:
             if name == best_name:

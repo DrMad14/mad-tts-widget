@@ -84,6 +84,7 @@ from ui_widgets import (
     ToggleSwitch,
 )
 from win_utils import (
+    GlobalHotkeyManager,
     MediaKeyListener,
     SingleInstanceGuard,
     fetch_latest_github_release,
@@ -1259,7 +1260,7 @@ class MadTTSController(QObject):
         self._bars: list[BarWidget] = []
         self._hidden_by_user = False
         self._hidden_by_fullscreen = False
-        self._hotkeys = None
+        self._hotkey_mgr = GlobalHotkeyManager()
 
         self.bridge = _Bridge()
         self.tts = TTSEngine(self)
@@ -1274,6 +1275,7 @@ class MadTTSController(QObject):
             self._setup_tray()
             self._start_watcher()
             self._start_http_server()
+            self._hotkey_mgr.start()
             self.reload_hotkeys()
             self._start_media_keys()
             self._start_fullscreen_timer()
@@ -1519,6 +1521,7 @@ class MadTTSController(QObject):
             self.config["voice"],
             float(self.config["speed"]),
             out_path,
+            bool(self.config.get("auto_detect_language", True)),
         )
         t.finished_ok.connect(lambda p: self._show_toast(f"Saved {Path(p).name} ✓"))
         t.failed.connect(lambda err: self._show_toast(f"Export failed: {err[:36]}", 2500))
@@ -1698,39 +1701,23 @@ class MadTTSController(QObject):
         self.reload_hotkeys()
 
     def set_hotkeys_paused(self, paused: bool) -> None:
-        if paused:
-            self._stop_hotkeys()
-        else:
-            self.reload_hotkeys()
+        self._hotkey_mgr.set_paused(paused)
 
     def _stop_hotkeys(self) -> None:
-        if getattr(self, "_hotkeys", None):
-            try:
-                self._hotkeys.stop()
-            except Exception:
-                pass
-            self._hotkeys = None
+        self._hotkey_mgr.stop()
 
     def reload_hotkeys(self) -> None:
-        self._stop_hotkeys()
         hk = self.config.get("hotkeys", {})
         mapping = {}
-        try:
-            if hk.get("play_latest"):
-                mapping[hk["play_latest"]] = self.bridge.speak_latest_requested.emit
-            if hk.get("play_clipboard"):
-                mapping[hk["play_clipboard"]] = self.bridge.speak_clipboard_requested.emit
-            if hk.get("play_selection"):
-                mapping[hk["play_selection"]] = self.bridge.speak_selection_requested.emit
-            if hk.get("stop"):
-                mapping[hk["stop"]] = self.bridge.stop_requested.emit
-            if mapping:
-                self._hotkeys = keyboard.GlobalHotKeys(mapping)
-                self._hotkeys.daemon = True
-                self._hotkeys.start()
-        except Exception as exc:
-            self.logger.warning("Global hotkeys unavailable: %s", exc)
-            self._hotkeys = None
+        if hk.get("play_latest"):
+            mapping[hk["play_latest"]] = self.bridge.speak_latest_requested.emit
+        if hk.get("play_clipboard"):
+            mapping[hk["play_clipboard"]] = self.bridge.speak_clipboard_requested.emit
+        if hk.get("play_selection"):
+            mapping[hk["play_selection"]] = self.bridge.speak_selection_requested.emit
+        if hk.get("stop"):
+            mapping[hk["stop"]] = self.bridge.stop_requested.emit
+        self._hotkey_mgr.set_bindings(mapping)
 
     # --- Menus & Windows ---
 

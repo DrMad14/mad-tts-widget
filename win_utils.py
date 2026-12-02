@@ -332,6 +332,158 @@ def fetch_latest_github_release(repo: str) -> tuple[str, str]:
     return str(data.get("tag_name", "")), str(data.get("html_url", ""))
 
 
+_SPECIAL_VK: dict[str, int] = {
+    "<space>": 0x20,
+    "<enter>": 0x0D,
+    "<tab>": 0x09,
+    "<backspace>": 0x08,
+    "<delete>": 0x2E,
+    "<insert>": 0x2D,
+    "<home>": 0x24,
+    "<end>": 0x23,
+    "<page_up>": 0x21,
+    "<page_down>": 0x22,
+    "<up>": 0x26,
+    "<down>": 0x28,
+    "<left>": 0x25,
+    "<right>": 0x27,
+    "<pause>": 0x13,
+    "<print_screen>": 0x2C,
+    "<scroll_lock>": 0x91,
+    "`": 0xC0,
+    "-": 0xBD,
+    "=": 0xBB,
+    "[": 0xDB,
+    "]": 0xDD,
+    "\\": 0xDC,
+    ";": 0xBA,
+    "'": 0xDE,
+    ",": 0xBC,
+    ".": 0xBE,
+    "/": 0xBF,
+}
+for _i in range(1, 25):
+    _SPECIAL_VK[f"<f{_i}>"] = 0x70 + _i - 1
+for _i in range(10):
+    _SPECIAL_VK[f"<num{_i}>"] = 0x60 + _i
+
+_MOD_NAMES = {"<ctrl>", "<alt>", "<shift>", "<win>"}
+
+
+def parse_hotkey(combo: str) -> tuple[frozenset[str], int] | None:
+    """Parse a hotkey string (e.g., '<ctrl>+<shift>+l' or '<f9>' or 'q') -> (mods, vk)."""
+    if not combo or not isinstance(combo, str):
+        return None
+    parts = [p.strip().lower() for p in combo.split("+") if p.strip()]
+    if not parts:
+        return None
+
+    mods: set[str] = set()
+    key_tok = ""
+    for p in parts:
+        if p in _MOD_NAMES:
+            mods.add(p)
+        else:
+            key_tok = p
+
+    if not key_tok:
+        return None
+
+    vk: int | None = None
+    if len(key_tok) == 1 and "a" <= key_tok <= "z":
+        vk = ord(key_tok.upper())
+    elif len(key_tok) == 1 and "0" <= key_tok <= "9":
+        vk = ord(key_tok)
+    elif key_tok in _SPECIAL_VK:
+        vk = _SPECIAL_VK[key_tok]
+    elif key_tok.startswith("<vk:") and key_tok.endswith(">"):
+        try:
+            vk = int(key_tok[4:-1])
+        except ValueError:
+            vk = None
+
+    if vk is None:
+        return None
+    return (frozenset(mods), vk)
+
+
+class GlobalHotkeyManager:
+    """Pure-VK Windows global hotkey manager with atomic live re-binding."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._bindings: dict[tuple[frozenset[str], int], Callable[[], None]] = {}
+        self._paused = False
+        self._listener: keyboard.Listener | None = None
+
+    def start(self) -> None:
+        if self._listener is not None:
+            return
+        self._listener = keyboard.Listener(on_press=self._handle_press)
+        self._listener.daemon = True
+        self._listener.start()
+
+    def stop(self) -> None:
+        if self._listener is not None:
+            try:
+                self._listener.stop()
+            except Exception:
+                pass
+            self._listener = None
+
+    def set_paused(self, paused: bool) -> None:
+        with self._lock:
+            self._paused = paused
+
+    def set_bindings(self, mapping: dict[str, Callable[[], None]]) -> None:
+        parsed: dict[tuple[frozenset[str], int], Callable[[], None]] = {}
+        for combo, cb in mapping.items():
+            res = parse_hotkey(combo)
+            if res is not None:
+                parsed[res] = cb
+        with self._lock:
+            self._bindings = parsed
+
+    @staticmethod
+    def _current_mods() -> frozenset[str]:
+        mods: set[str] = set()
+        if _user32.GetAsyncKeyState(0x11) & 0x8000:  # VK_CONTROL
+            mods.add("<ctrl>")
+        if _user32.GetAsyncKeyState(0x12) & 0x8000:  # VK_MENU (Alt)
+            mods.add("<alt>")
+        if _user32.GetAsyncKeyState(0x10) & 0x8000:  # VK_SHIFT
+            mods.add("<shift>")
+        if (_user32.GetAsyncKeyState(0x5B) & 0x8000) or (
+            _user32.GetAsyncKeyState(0x5C) & 0x8000
+        ):  # VK_LWIN / VK_RWIN
+            mods.add("<win>")
+        return frozenset(mods)
+
+    @staticmethod
+    def _extract_vk(key) -> int | None:
+        vk = getattr(key, "vk", None)
+        if isinstance(vk, int):
+            return vk
+        val = getattr(key, "value", None)
+        vk = getattr(val, "vk", None)
+        return vk if isinstance(vk, int) else None
+
+    def _handle_press(self, key) -> None:
+        try:
+            vk = self._extract_vk(key)
+            if vk is None:
+                return
+            mods = self._current_mods()
+            with self._lock:
+                if self._paused:
+                    return
+                cb = self._bindings.get((mods, vk))
+            if cb:
+                cb()
+        except Exception:
+            pass
+
+
 class MediaKeyListener:
     """Hardware keyboard media key listener with double-press Play & hold Next/Prev."""
 
