@@ -16,11 +16,11 @@ import edge_tts
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
+from config_store import BASE_DIR
 from text_cleaner import detect_voice_for_text, split_for_tts
 
 logger = logging.getLogger("agy_tts")
 
-BASE_DIR = Path(__file__).resolve().parent
 OFFLINE_WORKER = BASE_DIR / "offline_worker.py"
 VOICES_CACHE_FILE = BASE_DIR / "data" / "voices_cache.json"
 
@@ -246,15 +246,14 @@ class _OfflineSpeakerThread(QThread):
                 return
             self.chunk_started.emit(self.gen_id, idx)
             try:
+                cmd = (
+                    [sys.executable, "--offline-worker"]
+                    if getattr(sys, "frozen", False)
+                    else [sys.executable, str(OFFLINE_WORKER)]
+                )
+                cmd.extend(["--speed", str(self.speed), "--volume", str(self.volume)])
                 proc = subprocess.Popen(
-                    [
-                        sys.executable,
-                        str(OFFLINE_WORKER),
-                        "--speed",
-                        str(self.speed),
-                        "--volume",
-                        str(self.volume),
-                    ],
+                    cmd,
                     stdin=subprocess.PIPE,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE,

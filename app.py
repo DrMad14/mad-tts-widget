@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMenu,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSystemTrayIcon,
     QTabWidget,
@@ -374,6 +375,27 @@ QMenu::separator {
     background: #262C36;
     margin: 4px 8px;
 }
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+QScrollBar:vertical {
+    background: #14161A;
+    width: 7px;
+    margin: 2px 0;
+    border-radius: 3px;
+}
+QScrollBar::handle:vertical {
+    background: #2D3440;
+    min-height: 24px;
+    border-radius: 3px;
+}
+QScrollBar::handle:vertical:hover {
+    background: #3E4859;
+}
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+    height: 0px;
+}
 """
 
 
@@ -398,6 +420,7 @@ class _Bridge(QObject):
     skip_prev_requested = Signal()
     reply_next_requested = Signal()
     reply_prev_requested = Signal()
+    toggle_auto_speak_requested = Signal()
     history_changed = Signal()
     show_requested = Signal()
     new_reply_received = Signal(str, bool)
@@ -681,18 +704,32 @@ class SettingsWindow(QDialog):
         tab = QWidget()
         layout = QVBoxLayout(tab)
         layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(10)
+        layout.setSpacing(8)
 
-        intro = QLabel("Click any shortcut button, then press your new key combination.")
+        intro = QLabel("Click any shortcut, then press any key or combo (no Ctrl/Shift required).")
         intro.setObjectName("MutedLabel")
         layout.addWidget(intro)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll_inner = QWidget()
+        scroll_inner.setStyleSheet("background: transparent;")
+        hk_layout = QVBoxLayout(scroll_inner)
+        hk_layout.setContentsMargins(0, 2, 6, 2)
+        hk_layout.setSpacing(7)
 
         self.hotkey_recorders: dict[str, HotkeyRecorder] = {}
         rows = [
             ("play_latest", "Play Latest Reply"),
+            ("play_pause", "Play / Pause Toggle"),
             ("play_clipboard", "Play Clipboard"),
             ("play_selection", "Read Highlighted Text"),
             ("stop", "Stop Playback"),
+            ("skip_next", "Skip Forward 1 Sentence"),
+            ("skip_prev", "Skip Back 1 Sentence"),
+            ("reply_prev", "Previous (Older) Reply"),
+            ("reply_next", "Next (Newer) Reply"),
+            ("toggle_auto_speak", "Toggle Auto-Speak Replies"),
         ]
         for key_name, label in rows:
             row = QHBoxLayout()
@@ -713,7 +750,12 @@ class SettingsWindow(QDialog):
             row.addWidget(lbl, 1)
             row.addWidget(rec)
             row.addWidget(clr)
-            layout.addLayout(row)
+            hk_layout.addLayout(row)
+
+        hk_layout.addStretch(1)
+        scroll.setWidget(scroll_inner)
+        scroll.setFixedHeight(235)
+        layout.addWidget(scroll)
 
         reset_row = QHBoxLayout()
         reset_row.addStretch(1)
@@ -734,7 +776,6 @@ class SettingsWindow(QDialog):
         media_info.setObjectName("MutedLabel")
         media_info.setWordWrap(True)
         layout.addWidget(media_info)
-        layout.addStretch(1)
         self.tabs.addTab(tab, "Hotkeys")
 
     def _add_toggle_row(
@@ -1296,6 +1337,7 @@ class MadTTSController(QObject):
         self.bridge.skip_prev_requested.connect(self._skip_prev_with_toast)
         self.bridge.reply_next_requested.connect(lambda: self.switch_reply(-1))
         self.bridge.reply_prev_requested.connect(lambda: self.switch_reply(1))
+        self.bridge.toggle_auto_speak_requested.connect(self.toggle_auto_speak)
         self.bridge.history_changed.connect(self.reload_history)
         self.bridge.show_requested.connect(self._show_from_existing_signal)
         self.bridge.new_reply_received.connect(self._on_new_reply)
@@ -1653,6 +1695,11 @@ class MadTTSController(QObject):
             self._tray_auto_speak_action.setChecked(bool(enabled))
         self.settings_win.sync_from_config()
 
+    def toggle_auto_speak(self) -> None:
+        new_val = not bool(self.config.get("auto_speak", False))
+        self.set_auto_speak(new_val)
+        self._show_toast("Auto-Speak ON" if new_val else "Auto-Speak OFF")
+
     def set_position_locked(self, locked: bool) -> None:
         self.config["position_locked"] = bool(locked)
         save_config(self.config)
@@ -1708,15 +1755,23 @@ class MadTTSController(QObject):
 
     def reload_hotkeys(self) -> None:
         hk = self.config.get("hotkeys", {})
+        action_map = {
+            "play_latest": self.bridge.speak_latest_requested.emit,
+            "play_pause": self.bridge.play_pause_requested.emit,
+            "play_clipboard": self.bridge.speak_clipboard_requested.emit,
+            "play_selection": self.bridge.speak_selection_requested.emit,
+            "stop": self.bridge.stop_requested.emit,
+            "skip_next": self.bridge.skip_next_requested.emit,
+            "skip_prev": self.bridge.skip_prev_requested.emit,
+            "reply_prev": self.bridge.reply_prev_requested.emit,
+            "reply_next": self.bridge.reply_next_requested.emit,
+            "toggle_auto_speak": self.bridge.toggle_auto_speak_requested.emit,
+        }
         mapping = {}
-        if hk.get("play_latest"):
-            mapping[hk["play_latest"]] = self.bridge.speak_latest_requested.emit
-        if hk.get("play_clipboard"):
-            mapping[hk["play_clipboard"]] = self.bridge.speak_clipboard_requested.emit
-        if hk.get("play_selection"):
-            mapping[hk["play_selection"]] = self.bridge.speak_selection_requested.emit
-        if hk.get("stop"):
-            mapping[hk["stop"]] = self.bridge.stop_requested.emit
+        for key_name, cb in action_map.items():
+            combo = str(hk.get(key_name, "")).strip()
+            if combo:
+                mapping[combo] = cb
         self._hotkey_mgr.set_bindings(mapping)
 
     # --- Menus & Windows ---
@@ -2027,6 +2082,15 @@ class MadTTSController(QObject):
 
 
 def main() -> int:
+    if "--stop-hook" in sys.argv:
+        import stop_hook
+        stop_hook.main()
+        return 0
+    if "--offline-worker" in sys.argv:
+        sys.argv = [a for a in sys.argv if a != "--offline-worker"]
+        import offline_worker
+        return offline_worker.main()
+
     guard = SingleInstanceGuard()
     if guard.already_running:
         cfg = load_config()

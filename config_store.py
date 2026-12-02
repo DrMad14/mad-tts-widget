@@ -4,16 +4,21 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent
+)
 CONFIG_FILE = BASE_DIR / "config.json"
 DATA_DIR = BASE_DIR / "data"
 LATEST_FILE = DATA_DIR / "latest_reply.txt"
 HISTORY_FILE = DATA_DIR / "history.json"
 
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "DrMad14/mad-tts-widget"
 
 SPEED_OPTIONS = [1.0, 1.25, 1.5, 1.75, 2.0]
@@ -52,9 +57,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "local_port": 18765,
     "hotkeys": {
         "play_latest": "<ctrl>+<shift>+l",
+        "play_pause": "",
         "play_clipboard": "<ctrl>+<shift>+c",
         "play_selection": "",
         "stop": "<ctrl>+<shift>+x",
+        "skip_next": "",
+        "skip_prev": "",
+        "reply_prev": "",
+        "reply_next": "",
+        "toggle_auto_speak": "",
     },
 }
 

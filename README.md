@@ -5,7 +5,7 @@
 <h1 align="center">Mad TTS Widget</h1>
 
 <p align="center">
-  A lightweight, free, dark-mode Windows 11 floating pill &amp; taskbar-docked TTS bar that reads your latest <strong>Antigravity</strong> replies, highlighted text, or Windows clipboard aloud using neural voices (with automatic 100% offline fallback).
+  A lightweight, free, dark-mode Windows 10/11 <strong>Floating Pill</strong> &amp; <strong>Taskbar-Docked TTS Bar</strong> that reads your latest <strong>Antigravity</strong> replies, highlighted text, or Windows clipboard aloud using Microsoft neural voices (with automatic 100% offline fallback).
 </p>
 
 <p align="center">
@@ -15,30 +15,17 @@
 
 ---
 
-## Features
-
-- **Two Compact Modes (Switch Anytime):**
-  - **Floating Pill (`~152×42px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor.
-  - **Taskbar-Docked Bar (`36px` tall):** Sits on top of your Windows 11 taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed (`1.0x`–`2.0x`)**, and **Fly-up Last 3 Replies (`^`)**.
-- **Antigravity `Stop` Hook:** Automatically captures and cleans assistant replies (strips code blocks, markdown, and raw URLs) in `<150ms` and queues back-to-back replies cleanly when **Auto-Speak** is ON.
-- **Free Neural Voices + Offline Fallback:** Streams sentence-by-sentence via `edge-tts` (including a **300+ voice library** across all languages, plus **Auto-detect language voice** that automatically switches to Bangla `bn-BD-PradeepNeural` / `bn-BD-NabanitaNeural`, Hindi, Arabic, Japanese, Korean, Chinese, or Cyrillic) and falls back to Windows SAPI5 (`pyttsx3`) if offline.
-- **Instant Live Speed, Volume & Output Device:** Change speed (`1.0x`–`2.0x`), volume (`0–100%`), or output device (automatically tracks Bluetooth/Windows default switches) **mid-sentence** without restarting.
-- **Interactive Bottom Scrub Bar:** 2px progress line along the bottom edge; hover to expand to 5px and click/drag to seek anywhere.
-- **Context-Aware Keyboard Media Keys:** Active when Mad TTS is playing *or* Antigravity is in the foreground (otherwise media keys control Spotify/YouTube normally):
-  - **Play/Pause:** Single-press plays Latest / pauses; **double-press** reads currently highlighted text aloud (preserving your clipboard) or falls back to Latest.
-  - **Stop:** Stops playback immediately.
-  - **Next / Prev:** Tap to skip ±1 sentence (also works via **mouse wheel**); **press & hold** to switch to the older/newer Antigravity reply.
-- **Tabbed Settings (`Audio` | `Widget` | `Hotkeys`):** Click-to-record custom global hotkeys in-app, adjust both **Hover** and **Idle Opacity** sliders, reset window position, open `app.log`, or check GitHub for updates.
-- **Save Audio as MP3 & Windows Polish:** Right-click the widget or tray icon → **Save Audio as MP3…**, single-instance protection, fullscreen auto-hide, silent `MadTTSWidget.exe` launcher, Start Menu search, and native **Task Manager → Startup apps** support.
-
-<p align="center">
-  <img src="assets/settings.png" width="420" alt="Settings Window" />
-</p>
-
----
-
 ## Quick Install (Windows 10 / 11)
 
+### Option 1: Portable Download (No Python Needed)
+1. Go to the [**Latest Release**](https://github.com/DrMad14/mad-tts-widget/releases/latest) and download **`MadTTSWidget-Windows.zip`**.
+2. Extract the folder anywhere (e.g., `C:\Apps\MadTTSWidget\`).
+3. *(Optional, for Antigravity users + Start Menu Search)* Double-click **`Connect-Antigravity-Hook.bat`** to wire the `Stop` hook and add **Mad TTS Widget** to your Windows Start Menu & Windows Search.
+4. Double-click **`MadTTSWidget.exe`** to launch silently.
+
+> **Windows SmartScreen Note:** Because this is a free, unsigned open-source app, Windows Defender SmartScreen may show *"Windows protected your PC"* on the first launch. Click **More info → Run anyway**.
+
+### Option 2: Run from Source (Developers)
 1. Make sure **Python 3.10+** is installed and on `PATH`.
 2. Clone or download this repository, then double-click **`setup.bat`**.
    - Creates an isolated `.venv` and installs dependencies (`PySide6`, `edge-tts`, `pyttsx3`, `pynput`).
@@ -47,22 +34,70 @@
    - Safely merges the `mad-tts-stop` hook into `%USERPROFILE%\.gemini\config\hooks.json`.
 3. Double-click **`MadTTSWidget.exe`** (or `launch.vbs`) to launch silently.
 
-> **Note:** Built for personal Windows 11 + Antigravity workflows and shared as-is. Feel free to fork and customize!
+---
 
-> [!NOTE]
-> **Known Limitation — Taskbar-Docked Mode on Secondary Monitors:** Taskbar-Docked mode works reliably most of the time, though Windows 11's taskbar Z-order can still be slightly quirky on secondary monitors. If clicking on a secondary monitor's taskbar causes the docked bar there to disappear, simply click anywhere on the widget on your **primary monitor** and it will reappear across all screens.
+## Features
+
+- **Two Compact Modes (Switch Anytime):**
+  - **Floating Pill (`~152×42px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor.
+  - **Taskbar-Docked Bar (`36px` tall):** Sits on top of your Windows 11 taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed (`1.0x`–`2.0x`)**, and **Fly-up Last 3 Replies (`^`)**.
+- **Antigravity `Stop` Hook & Queued Auto-Speak:** Automatically captures and cleans assistant replies (strips code blocks, markdown, and raw URLs) in `<150ms`. When **Auto-Speak** is ON, back-to-back replies queue cleanly and play in order without cutting off what you're listening to.
+- **Mixed-Language / Multilingual TTS (Bangla + English & More):** Automatically splits mixed-language text into per-script segments (including Bangla **dari `।`**) so every language in the same selection is read fluently by its own matching neural voice (e.g., English `en-US-AndrewNeural` + Bangla `bn-BD-PradeepNeural` / `bn-BD-NabanitaNeural`). Also supports Hindi, Arabic, Japanese, Korean, Chinese, and Cyrillic, plus a **Load All 300+** browser for **318+** Microsoft neural voices.
+- **Instant Live Speed, Volume & Output Device:** Change speed (`1.0x`–`2.0x`), volume (`0–100%`), or output device **mid-sentence**. Automatically switches when you connect Bluetooth headphones or change your Windows default audio device.
+- **Interactive Bottom Scrub Bar:** 2px progress line along the bottom edge; hover to expand to 5px and click/drag to seek anywhere.
+- **Save Audio as MP3:** Right-click the widget or system tray icon → **Save Audio as MP3…** to export clean neural audio (including mixed-language audio).
+- **Windows-Native Polish:** Separate **Hover** and **Idle Opacity** sliders, fullscreen auto-hide, single-instance protection, native **Task Manager → Startup apps** integration, **Reset Position**, **Open Log**, and **Check Updates**.
 
 ---
 
-## Global Hotkeys
+## Hardware Keyboard Media Keys (Context-Aware)
 
-| Shortcut | Action |
-| :--- | :--- |
-| `Ctrl+Shift+L` | Play Latest Antigravity reply |
-| `Ctrl+Shift+C` | Clean & read Windows Clipboard |
-| `Ctrl+Shift+X` | Stop playback |
+If your keyboard has dedicated media control keys (**Play/Pause**, **Stop**, **Next**, **Prev**), Mad TTS Widget automatically hooks into them **only when Mad TTS is playing/paused OR Antigravity is the active foreground window**. When Antigravity is closed/in the background and Mad TTS is idle, your media keys control Spotify, YouTube, or other media players normally. *(Can be toggled OFF anytime in **Settings → Widget**.)*
 
-Hotkeys and defaults can be customized anytime in `config.json` (created from `config.example.json` on first setup).
+| Media Key | Tap Action | Press & Hold / Double-Press |
+| :--- | :--- | :--- |
+| **Play / Pause** | Play Latest (if idle) or Pause / Resume | **Double-press:** Read currently highlighted text (restoring your clipboard), or restart Latest if nothing is selected |
+| **Stop** | Stop playback immediately | — |
+| **Next** | Skip forward 1 sentence | **Press & hold (~0.45s):** Switch to the next (newer) Antigravity reply |
+| **Prev** | Skip back 1 sentence | **Press & hold (~0.45s):** Switch to the previous (older) Antigravity reply |
+
+*(Tip: You can also scroll your **mouse wheel** up/down over the widget to skip forward/back 1 sentence.)*
+
+---
+
+## Settings & Screenshots
+
+<p align="center">
+  <img src="assets/settings_audio.png" width="32%" alt="Audio Settings Tab" />
+  <img src="assets/settings_widget.png" width="32%" alt="Widget Settings Tab" />
+  <img src="assets/settings_hotkeys.png" width="32%" alt="Hotkeys Settings Tab" />
+</p>
+
+### All 10 Rebindable Global Hotkeys (**Settings → Hotkeys**)
+
+Click any shortcut button in **Settings → Hotkeys** and press **any single key** (e.g., `F9`, `Pause`, `` ` ``) **or any key combination** (`Ctrl`, `Alt`, `Shift`, `Win` + key) to bind it live:
+
+| Action | Default | Description |
+| :--- | :--- | :--- |
+| **Play Latest Reply** | `Ctrl+Shift+L` | Speak the most recent Antigravity reply |
+| **Play / Pause Toggle** | *Not set* | Toggle play/pause (or play Latest if idle) |
+| **Play Clipboard** | `Ctrl+Shift+C` | Clean & read Windows clipboard text |
+| **Read Highlighted Text** | *Not set* | Copy & read highlighted text without losing your clipboard |
+| **Stop Playback** | `Ctrl+Shift+X` | Stop playback and clear reply queue |
+| **Skip Forward 1 Sentence** | *Not set* | Jump ahead one sentence |
+| **Skip Back 1 Sentence** | *Not set* | Replay the previous sentence |
+| **Previous (Older) Reply** | *Not set* | Step back to an older Antigravity reply |
+| **Next (Newer) Reply** | *Not set* | Step forward to a newer Antigravity reply |
+| **Toggle Auto-Speak Replies** | *Not set* | Turn Auto-Speak ON/OFF with a toast notification |
+
+---
+
+## Known Limitations
+
+> [!NOTE]
+> **Taskbar-Docked Mode on Secondary Monitors:** Taskbar-Docked mode works reliably most of the time, though Windows 11's taskbar Z-order can still be slightly quirky on secondary monitors. If clicking on a secondary monitor's taskbar causes the docked bar there to disappear, simply click anywhere on the widget on your **primary monitor** and it will reappear across all screens.
+
+> **Note:** Built for personal Windows 10/11 + Antigravity workflows and shared as-is. Feel free to fork and customize!
 
 ---
 

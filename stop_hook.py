@@ -16,7 +16,11 @@ from pathlib import Path
 
 from text_cleaner import clean_for_speech, make_preview
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = (
+    Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False)
+    else Path(__file__).resolve().parent
+)
 DATA_DIR = BASE_DIR / "data"
 LATEST_FILE = DATA_DIR / "latest_reply.txt"
 HISTORY_FILE = DATA_DIR / "history.json"

@@ -20,8 +20,14 @@
   "local_port": 18765,
   "hotkeys": {
     "play_latest": "<ctrl>+<shift>+l",
+    "play_pause": "",
     "play_clipboard": "<ctrl>+<shift>+c",
     "play_selection": "",
-    "stop": "<ctrl>+<shift>+x"
+    "stop": "<ctrl>+<shift>+x",
+    "skip_next": "",
+    "skip_prev": "",
+    "reply_prev": "",
+    "reply_next": "",
+    "toggle_auto_speak": ""
   }
 }
