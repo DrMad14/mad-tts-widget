@@ -1,0 +1,24 @@
+{
+  "engine": "edge-tts",
+  "voice": "en-US-AndrewNeural",
+  "speed": 1.25,
+  "volume": 100,
+  "hover_opacity": 95,
+  "idle_opacity": 18,
+  "auto_speak": false,
+  "docked_mode": false,
+  "dock_all_monitors": true,
+  "dock_offset_x": null,
+  "fullscreen_hide": true,
+  "media_keys_enabled": true,
+  "position_locked": false,
+  "window_x": null,
+  "window_y": null,
+  "monitor_name": null,
+  "local_port": 18765,
+  "hotkeys": {
+    "play_latest": "<ctrl>+<shift>+l",
+    "play_clipboard": "<ctrl>+<shift>+c",
+    "stop": "<ctrl>+<shift>+x"
+  }
+}

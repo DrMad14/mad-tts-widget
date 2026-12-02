@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+exports/
+voice_samples/
+app.log*
+config.json
+MadTTSWidget.exe
+mad_tts.ico
