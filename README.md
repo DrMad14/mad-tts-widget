@@ -49,6 +49,9 @@
 
 > **Note:** Built for personal Windows 11 + Antigravity workflows and shared as-is. Feel free to fork and customize!
 
+> [!NOTE]
+> **Known Limitation — Taskbar-Docked Mode on Secondary Monitors:** Taskbar-Docked mode works reliably most of the time, though Windows 11's taskbar Z-order can still be slightly quirky on secondary monitors. If clicking on a secondary monitor's taskbar causes the docked bar there to disappear, simply click anywhere on the widget on your **primary monitor** and it will reappear across all screens.
+
 ---
 
 ## Global Hotkeys

@@ -9,7 +9,7 @@ A sleek, always-on-top Windows TTS widget with **Floating Pill** and **Taskbar-D
 
 ## Two Modes (Switch Anytime in Settings or Right-Click)
 1. **Floating Pill (`~160×44px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor in Settings.
-2. **Taskbar-Docked Bar (`36px` tall):** Sits neatly on your Windows taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed** (`1.0x`–`2.0x`), and **Fly-up Last 3 Replies (`^`)**.
+2. **Taskbar-Docked Bar (`36px` tall):** Sits neatly on your Windows taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed** (`1.0x`–`2.0x`), and **Fly-up Last 3 Replies (`^`)**. *(Tip: On secondary monitors, if clicking the taskbar hides the docked bar, click anywhere on the widget on your primary monitor to bring it back on all screens.)*
 
 ## Smart Controls
 - **Interactive Bottom Progress Bar:** 2px line along the bottom edge; hover to expand to 5px and click/drag to scrub anywhere in the reply.
