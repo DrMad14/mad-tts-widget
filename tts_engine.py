@@ -13,7 +13,7 @@ from pathlib import Path
 
 import edge_tts
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
 from text_cleaner import split_sentences
 
@@ -205,6 +205,7 @@ class TTSEngine(QObject):
     error_occurred = Signal(str)
     playback_completed = Signal()         # emitted ONLY when playback finishes naturally
     progress_changed = Signal(float, int, int)  # (ratio 0..1, sentence 1-based, total)
+    audio_devices_changed = Signal()
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -219,13 +220,18 @@ class TTSEngine(QObject):
         self._speed = 1.25
         self._volume = 1.0
         self._preferred_engine = "edge-tts"
+        self._audio_device_pref = "default"
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="agy_tts_"))
         self._synth_done = False
 
+        self._media_devices = QMediaDevices(self)
+        self._media_devices.audioOutputsChanged.connect(self._on_audio_devices_changed)
+
         self._player = QMediaPlayer(self)
         self._audio_output = QAudioOutput(self)
         self._audio_output.setVolume(self._volume)
+        self._apply_audio_device()
         self._player.setAudioOutput(self._audio_output)
         self._player.mediaStatusChanged.connect(self._on_media_status)
         self._player.positionChanged.connect(self._on_position_changed)
@@ -269,6 +275,7 @@ class TTSEngine(QObject):
         self._speed = speed
         self._volume = max(0.0, min(1.0, volume / 100.0))
         self._audio_output.setVolume(self._volume)
+        self._apply_audio_device()
         self.progress_changed.emit(0.0, 1, len(chunks))
 
         if engine == "windows-offline":
@@ -297,6 +304,40 @@ class TTSEngine(QObject):
         self._audio_output.setVolume(self._volume)
         if self._offline_thread:
             self._offline_thread.volume = self._volume
+
+    @staticmethod
+    def list_audio_devices() -> list[tuple[str, str]]:
+        devices: list[tuple[str, str]] = [("default", "Windows Default (Auto)")]
+        seen: set[str] = set()
+        for dev in QMediaDevices.audioOutputs():
+            desc = dev.description().strip()
+            if desc and desc not in seen:
+                seen.add(desc)
+                devices.append((desc, desc))
+        return devices
+
+    def set_audio_device(self, pref: str) -> None:
+        self._audio_device_pref = pref or "default"
+        self._apply_audio_device()
+
+    def _on_audio_devices_changed(self) -> None:
+        self._apply_audio_device()
+        self.audio_devices_changed.emit()
+
+    def _apply_audio_device(self) -> None:
+        try:
+            target: QAudioDevice | None = None
+            if self._audio_device_pref != "default":
+                for dev in QMediaDevices.audioOutputs():
+                    if dev.description().strip() == self._audio_device_pref:
+                        target = dev
+                        break
+            if target is None:
+                target = QMediaDevices.defaultAudioOutput()
+            if target is not None and not target.isNull():
+                self._audio_output.setDevice(target)
+        except Exception as exc:
+            logger.warning("Failed to switch audio device: %s", exc)
 
     def toggle_pause(self) -> None:
         if self._state == "playing":

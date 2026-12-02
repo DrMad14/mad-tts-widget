@@ -1,6 +1,7 @@
 {
   "engine": "edge-tts",
   "voice": "en-US-AndrewNeural",
+  "audio_device": "default",
   "speed": 1.25,
   "volume": 100,
   "hover_opacity": 95,

@@ -28,6 +28,7 @@ VOICE_CATALOG = [
 DEFAULT_CONFIG: dict[str, Any] = {
     "engine": "edge-tts",
     "voice": "en-US-AndrewNeural",
+    "audio_device": "default",
     "speed": 1.25,
     "window_x": None,
     "window_y": None,

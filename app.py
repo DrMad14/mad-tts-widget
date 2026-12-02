@@ -380,6 +380,19 @@ class SettingsWindow(QDialog):
         voice_row.addWidget(self.preview_btn)
         layout.addLayout(voice_row)
 
+        # Output audio device row
+        dev_row = QHBoxLayout()
+        dev_row.setSpacing(8)
+        d_lbl = QLabel("Output")
+        d_lbl.setObjectName("MutedLabel")
+        d_lbl.setFixedWidth(54)
+        self.device_combo = QComboBox()
+        self.device_combo.currentIndexChanged.connect(self._on_device_changed)
+        dev_row.addWidget(d_lbl)
+        dev_row.addWidget(self.device_combo, 1)
+        layout.addLayout(dev_row)
+        self.ctrl.tts.audio_devices_changed.connect(self._refresh_devices)
+
         # Speed segmented row
         spd_row = QHBoxLayout()
         spd_row.setSpacing(6)
@@ -558,6 +571,8 @@ class SettingsWindow(QDialog):
             self.voice_combo.setCurrentIndex(idx_v)
             self.voice_combo.blockSignals(False)
 
+        self._refresh_devices()
+
         cur_spd = float(cfg.get("speed", 1.25))
         for s, btn in self.speed_buttons.items():
             btn.setChecked(abs(s - cur_spd) < 1e-6)
@@ -597,6 +612,20 @@ class SettingsWindow(QDialog):
     def _on_voice_changed(self) -> None:
         self.ctrl.config["voice"] = self.voice_combo.currentData()
         save_config(self.ctrl.config)
+
+    def _refresh_devices(self) -> None:
+        pref = self.ctrl.config.get("audio_device", "default")
+        self.device_combo.blockSignals(True)
+        self.device_combo.clear()
+        for dev_id, label in TTSEngine.list_audio_devices():
+            self.device_combo.addItem(label, dev_id)
+        idx = self.device_combo.findData(pref)
+        self.device_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        self.device_combo.blockSignals(False)
+
+    def _on_device_changed(self) -> None:
+        pref = self.device_combo.currentData() or "default"
+        self.ctrl.set_audio_device(pref)
 
     def _on_preview(self) -> None:
         voice = self.voice_combo.currentData() or self.ctrl.config["voice"]
@@ -919,6 +948,7 @@ class MadTTSController(QObject):
 
         self.bridge = _Bridge()
         self.tts = TTSEngine(self)
+        self.tts.set_audio_device(self.config.get("audio_device", "default"))
         self.toast = MiniToast()
         self.settings_win = SettingsWindow(self)
 
@@ -1277,6 +1307,11 @@ class MadTTSController(QObject):
         self.config["volume"] = max(0, min(100, int(pct)))
         save_config(self.config)
         self.tts.set_volume(self.config["volume"])
+
+    def set_audio_device(self, pref: str) -> None:
+        self.config["audio_device"] = pref or "default"
+        save_config(self.config)
+        self.tts.set_audio_device(self.config["audio_device"])
 
     def set_hover_opacity(self, pct: int) -> None:
         self.config["hover_opacity"] = max(30, min(100, int(pct)))
