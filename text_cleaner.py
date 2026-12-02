@@ -79,7 +79,7 @@ def split_sentences(text: str, max_chars: int = 240) -> list[str]:
     if not text:
         return []
 
-    raw_parts = re.split(r"(?<=[.!?])\s+", text)
+    raw_parts = re.split(r"(?<=[.!?।。！？])\s+", text)
     chunks: list[str] = []
     current = ""
 
@@ -118,3 +118,46 @@ def split_sentences(text: str, max_chars: int = 240) -> list[str]:
     if current:
         chunks.append(current)
     return chunks
+
+
+_SCRIPT_VOICES: list[tuple[str, tuple[int, int], str, str]] = [
+    # (name, (unicode_start, unicode_end), male_voice, female_voice)
+    ("bengali", (0x0980, 0x09FF), "bn-BD-PradeepNeural", "bn-BD-NabanitaNeural"),
+    ("devanagari", (0x0900, 0x097F), "hi-IN-MadhurNeural", "hi-IN-SwaraNeural"),
+    ("arabic", (0x0600, 0x06FF), "ar-SA-HamedNeural", "ar-SA-ZariyahNeural"),
+    ("japanese", (0x3040, 0x30FF), "ja-JP-KeitaNeural", "ja-JP-NanamiNeural"),
+    ("korean", (0xAC00, 0xD7AF), "ko-KR-InJoonNeural", "ko-KR-SunHiNeural"),
+    ("cjk", (0x4E00, 0x9FFF), "zh-CN-YunxiNeural", "zh-CN-XiaoxiaoNeural"),
+    ("cyrillic", (0x0400, 0x04FF), "ru-RU-DmitryNeural", "ru-RU-SvetlanaNeural"),
+]
+
+_MALE_VOICE_HINTS = ("andrew", "brian", "ryan", "pradeep", "guy", "christopher", "eric", "roger")
+
+
+def detect_voice_for_text(text: str, default_voice: str) -> str:
+    """Detect dominant non-Latin script (e.g., Bangla) and pick a matching neural voice."""
+    if not text:
+        return default_voice
+
+    counts = {name: 0 for name, *_ in _SCRIPT_VOICES}
+    alpha_total = 0
+    for ch in text:
+        if ch.isalpha():
+            alpha_total += 1
+        cp = ord(ch)
+        for name, (lo, hi), _, _ in _SCRIPT_VOICES:
+            if lo <= cp <= hi:
+                counts[name] += 1
+                break
+
+    if alpha_total == 0:
+        return default_voice
+
+    best_name, best_count = max(counts.items(), key=lambda kv: kv[1])
+    if best_count >= 3 and (best_count / alpha_total) >= 0.15:
+        is_male = any(h in default_voice.lower() for h in _MALE_VOICE_HINTS)
+        for name, _, male_v, female_v in _SCRIPT_VOICES:
+            if name == best_name:
+                return male_v if is_male else female_v
+
+    return default_voice

@@ -21,15 +21,15 @@
   - **Floating Pill (`~152×42px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor.
   - **Taskbar-Docked Bar (`36px` tall):** Sits on top of your Windows 11 taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed (`1.0x`–`2.0x`)**, and **Fly-up Last 3 Replies (`^`)**.
 - **Antigravity `Stop` Hook:** Automatically captures and cleans assistant replies (strips code blocks, markdown, and raw URLs) in `<150ms` and queues back-to-back replies cleanly when **Auto-Speak** is ON.
-- **Free Neural Voices + Offline Fallback:** Streams sentence-by-sentence via `edge-tts` (Andrew, Aria, Ava, Brian, Emma, Sonia, Ryan) so playback starts in ~1–2 seconds with no API key—and automatically falls back to Windows SAPI5 (`pyttsx3`) if offline.
-- **Instant Live Speed & Volume:** Change speed (`1.0x`–`2.0x`) or volume (`0–100%`) **mid-sentence** without regenerating audio.
+- **Free Neural Voices + Offline Fallback:** Streams sentence-by-sentence via `edge-tts` (including a **300+ voice library** across all languages, plus **Auto-detect language voice** that automatically switches to Bangla `bn-BD-PradeepNeural` / `bn-BD-NabanitaNeural`, Hindi, Arabic, Japanese, Korean, Chinese, or Cyrillic) and falls back to Windows SAPI5 (`pyttsx3`) if offline.
+- **Instant Live Speed, Volume & Output Device:** Change speed (`1.0x`–`2.0x`), volume (`0–100%`), or output device (automatically tracks Bluetooth/Windows default switches) **mid-sentence** without restarting.
 - **Interactive Bottom Scrub Bar:** 2px progress line along the bottom edge; hover to expand to 5px and click/drag to seek anywhere.
 - **Context-Aware Keyboard Media Keys:** Active when Mad TTS is playing *or* Antigravity is in the foreground (otherwise media keys control Spotify/YouTube normally):
   - **Play/Pause:** Single-press plays Latest / pauses; **double-press** reads currently highlighted text aloud (preserving your clipboard) or falls back to Latest.
   - **Stop:** Stops playback immediately.
   - **Next / Prev:** Tap to skip ±1 sentence (also works via **mouse wheel**); **press & hold** to switch to the older/newer Antigravity reply.
-- **Save Audio as MP3:** Right-click the widget or tray icon → **Save Audio as MP3…** to export clean neural audio.
-- **Windows-Native Polish:** Hover/idle transparency (`18%` idle → your chosen hover opacity), fullscreen auto-hide, silent `MadTTSWidget.exe` launcher, and native **Task Manager → Startup apps** support.
+- **Tabbed Settings (`Audio` | `Widget` | `Hotkeys`):** Click-to-record custom global hotkeys in-app, adjust both **Hover** and **Idle Opacity** sliders, reset window position, open `app.log`, or check GitHub for updates.
+- **Save Audio as MP3 & Windows Polish:** Right-click the widget or tray icon → **Save Audio as MP3…**, single-instance protection, fullscreen auto-hide, silent `MadTTSWidget.exe` launcher, Start Menu search, and native **Task Manager → Startup apps** support.
 
 <p align="center">
   <img src="assets/settings.png" width="420" alt="Settings Window" />

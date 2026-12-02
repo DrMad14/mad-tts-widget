@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QGuiApplication, QPainter
+from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QPainter
 from PySide6.QtWidgets import QAbstractButton, QLabel, QPushButton, QVBoxLayout, QWidget
 
 
@@ -214,4 +214,141 @@ class MiniToast(QWidget):
         self.show()
         self.raise_()
         self._timer.start(duration_ms)
+
+
+def format_hotkey_display(pynput_combo: str) -> str:
+    if not pynput_combo:
+        return "Not set"
+    return (
+        pynput_combo.replace("<ctrl>", "Ctrl")
+        .replace("<shift>", "Shift")
+        .replace("<alt>", "Alt")
+        .upper()
+        .replace("CTRL", "Ctrl")
+        .replace("SHIFT", "Shift")
+        .replace("ALT", "Alt")
+    )
+
+
+class HotkeyRecorder(QPushButton):
+    """Click-to-record global hotkey button emitting pynput-formatted combos."""
+
+    hotkey_changed = Signal(str)
+    recording_changed = Signal(bool)
+
+    _MOD_KEYS = {
+        Qt.Key.Key_Control,
+        Qt.Key.Key_Shift,
+        Qt.Key.Key_Alt,
+        Qt.Key.Key_Meta,
+        Qt.Key.Key_AltGr,
+    }
+    _SPECIAL_NAMES = {
+        Qt.Key.Key_Space: "<space>",
+        Qt.Key.Key_Return: "<enter>",
+        Qt.Key.Key_Enter: "<enter>",
+        Qt.Key.Key_Tab: "<tab>",
+        Qt.Key.Key_Backspace: "<backspace>",
+        Qt.Key.Key_Delete: "<delete>",
+        Qt.Key.Key_Home: "<home>",
+        Qt.Key.Key_End: "<end>",
+        Qt.Key.Key_PageUp: "<page_up>",
+        Qt.Key.Key_PageDown: "<page_down>",
+        Qt.Key.Key_Up: "<up>",
+        Qt.Key.Key_Down: "<down>",
+        Qt.Key.Key_Left: "<left>",
+        Qt.Key.Key_Right: "<right>",
+    }
+
+    def __init__(self, combo: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._combo = combo
+        self._recording = False
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setObjectName("HotkeyRecBtn")
+        self.clicked.connect(self._toggle_recording)
+        self._refresh_label()
+
+    def combo(self) -> str:
+        return self._combo
+
+    def set_combo(self, combo: str) -> None:
+        self._combo = combo
+        if not self._recording:
+            self._refresh_label()
+
+    def _toggle_recording(self) -> None:
+        self._set_recording(not self._recording)
+
+    def _set_recording(self, active: bool) -> None:
+        self._recording = active
+        self.setProperty("recording", active)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self._refresh_label()
+        self.recording_changed.emit(active)
+        if active:
+            self.setFocus()
+
+    def _refresh_label(self) -> None:
+        if self._recording:
+            self.setText("Press keys… (Esc cancels)")
+        else:
+            self.setText(format_hotkey_display(self._combo))
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not self._recording:
+            super().keyPressEvent(event)
+            return
+
+        key = event.key()
+        if key == Qt.Key.Key_Escape:
+            self._set_recording(False)
+            event.accept()
+            return
+        if key in self._MOD_KEYS:
+            event.accept()
+            return
+
+        mods = event.modifiers()
+        parts: list[str] = []
+        if mods & Qt.KeyboardModifier.ControlModifier:
+            parts.append("<ctrl>")
+        if mods & Qt.KeyboardModifier.AltModifier:
+            parts.append("<alt>")
+        if mods & Qt.KeyboardModifier.ShiftModifier:
+            parts.append("<shift>")
+
+        key_token = self._key_to_token(key)
+        if not key_token:
+            event.accept()
+            return
+        # Require at least one modifier for single-letter/digit keys to prevent hijacking typing
+        if not parts and not key_token.startswith("<f"):
+            self.setText("Include Ctrl, Alt, or Shift…")
+            event.accept()
+            return
+
+        parts.append(key_token)
+        new_combo = "+".join(parts)
+        self._combo = new_combo
+        self._set_recording(False)
+        self.hotkey_changed.emit(new_combo)
+        event.accept()
+
+    def _key_to_token(self, key: int) -> str:
+        if key in self._SPECIAL_NAMES:
+            return self._SPECIAL_NAMES[key]
+        if Qt.Key.Key_F1 <= key <= Qt.Key.Key_F12:
+            return f"<f{key - Qt.Key.Key_F1 + 1}>"
+        if Qt.Key.Key_A <= key <= Qt.Key.Key_Z:
+            return chr(ord("a") + (key - Qt.Key.Key_A))
+        if Qt.Key.Key_0 <= key <= Qt.Key.Key_9:
+            return chr(ord("0") + (key - Qt.Key.Key_0))
+        return ""
+
+    def focusOutEvent(self, event) -> None:
+        if self._recording:
+            self._set_recording(False)
+        super().focusOutEvent(event)
 

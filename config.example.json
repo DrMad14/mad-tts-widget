@@ -7,6 +7,7 @@
   "hover_opacity": 95,
   "idle_opacity": 18,
   "auto_speak": false,
+  "auto_detect_language": true,
   "docked_mode": false,
   "dock_all_monitors": true,
   "dock_offset_x": null,
@@ -20,6 +21,7 @@
   "hotkeys": {
     "play_latest": "<ctrl>+<shift>+l",
     "play_clipboard": "<ctrl>+<shift>+c",
+    "play_selection": "",
     "stop": "<ctrl>+<shift>+x"
   }
 }

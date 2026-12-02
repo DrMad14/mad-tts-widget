@@ -23,9 +23,7 @@ A sleek, always-on-top Windows TTS widget with **Floating Pill** and **Taskbar-D
 - **Hover / Idle Transparency:** Fades to 18% when idle and rises to your chosen opacity on hover.
 - **Fullscreen Auto-Hide:** Automatically hides during fullscreen videos or games.
 
-## Global Hotkeys & Settings
-- **`Ctrl+Shift+L`** — Play Latest Antigravity reply
-- **`Ctrl+Shift+C`** — Play Windows Clipboard
-- **`Ctrl+Shift+X`** — Stop playback
-- **Volume & Speed:** Adjust Volume (`0–100%`) and Speed (`1.0x`–`2.0x`) live mid-sentence in Settings or the Tray menu.
-- **Settings & Crash Log:** Edit `config.json` for custom hotkeys; check `app.log` if anything misbehaves.
+## Global Hotkeys & Tabbed Settings (`Audio` | `Widget` | `Hotkeys`)
+- **In-App Hotkey Recorder:** Open **Settings → Hotkeys**, click any shortcut button, and press your custom key combo (no need to edit `config.json`). Defaults: `Ctrl+Shift+L` (Latest), `Ctrl+Shift+C` (Clipboard), `Ctrl+Shift+X` (Stop), plus an optional **Read Highlighted Text** shortcut.
+- **Auto-Detect Language Voice:** Enable in **Settings → Audio** to automatically switch to Bangla (`bn-BD`), Hindi, Arabic, Japanese, Korean, Chinese, or Cyrillic neural voices when non-English text is detected (or click **Load All 300+** to browse every voice).
+- **Volume, Opacity & Maintenance:** Adjust Volume (`0–100%`), **Hover Opacity**, and **Idle Opacity** (`5–100%`) live, or use **Reset Position**, **Open Log**, and **Check Updates** in the Settings footer.

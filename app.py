@@ -1,4 +1,4 @@
-"""Mad TTS Widget v3: Floating Pill & Taskbar-Docked Bar + Multi-Monitor + Media Keys."""
+"""Mad TTS Widget v1.1.0: Tabbed Settings, Hotkey Recorder, Auto-Language & Single-Instance."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ import ctypes
 import json
 import logging
 import os
-import subprocess
 import sys
 import threading
 from collections import deque
@@ -25,10 +24,18 @@ from PySide6.QtCore import (
     QRect,
     QSize,
     Qt,
+    QThread,
     QTimer,
+    QUrl,
     Signal,
 )
-from PySide6.QtGui import QAction, QActionGroup, QGuiApplication, QScreen
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QDesktopServices,
+    QGuiApplication,
+    QScreen,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -41,14 +48,18 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSlider,
     QSystemTrayIcon,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 from pynput import keyboard
 
 from config_store import (
+    APP_VERSION,
     BASE_DIR,
     DATA_DIR,
+    DEFAULT_CONFIG,
+    GITHUB_REPO,
     HISTORY_FILE,
     LATEST_FILE,
     SPEED_OPTIONS,
@@ -59,14 +70,28 @@ from config_store import (
 )
 from icons import app_tray_icon, svg_icon
 from text_cleaner import clean_for_speech, make_preview
-from tts_engine import ExportMp3Thread, TTSEngine
-from ui_widgets import MiniToast, PlayPauseButton, ScrubProgressBar, ToggleSwitch
+from tts_engine import (
+    ExportMp3Thread,
+    FetchVoicesThread,
+    TTSEngine,
+    load_cached_voices,
+)
+from ui_widgets import (
+    HotkeyRecorder,
+    MiniToast,
+    PlayPauseButton,
+    ScrubProgressBar,
+    ToggleSwitch,
+)
 from win_utils import (
     MediaKeyListener,
+    SingleInstanceGuard,
+    fetch_latest_github_release,
     get_taskbar_band,
     is_antigravity_foreground,
     is_foreground_fullscreen,
     is_startup_enabled,
+    notify_existing_instance,
     raise_above_taskbar,
     send_ctrl_c,
     set_startup_enabled,
@@ -74,25 +99,12 @@ from win_utils import (
 
 LOG_FILE = BASE_DIR / "app.log"
 EXE_FILE = BASE_DIR / "MadTTSWidget.exe"
-ICO_FILE = BASE_DIR / "mad_tts.ico"
 
 
 def _fmt_speed(speed: float) -> str:
     if abs(speed - round(speed)) < 1e-6:
         return f"{speed:.1f}x"
     return f"{speed:.2f}".rstrip("0") + "x"
-
-
-def _fmt_hotkey(hk: str) -> str:
-    return (
-        hk.replace("<ctrl>", "Ctrl")
-        .replace("<shift>", "Shift")
-        .replace("<alt>", "Alt")
-        .upper()
-        .replace("CTRL", "Ctrl")
-        .replace("SHIFT", "Shift")
-        .replace("ALT", "Alt")
-    )
 
 
 def _setup_logging() -> logging.Logger:
@@ -134,6 +146,33 @@ QWidget#DockedContainer {
 QDialog#SettingsDialog {
     background-color: #14161A;
 }
+QTabWidget::pane {
+    border: 1px solid #262C36;
+    border-radius: 10px;
+    background-color: #16191F;
+    padding: 4px;
+}
+QTabBar::tab {
+    background-color: #14161A;
+    color: #94A3B8;
+    padding: 7px 16px;
+    margin-right: 4px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+}
+QTabBar::tab:selected {
+    background-color: #1E222A;
+    color: #F8FAFC;
+    border-bottom: 2px solid #3B82F6;
+    font-weight: 600;
+}
+QTabBar::tab:hover:!selected {
+    color: #E2E8F0;
+    background-color: #1A1D24;
+}
 QLabel {
     color: #F1F5F9;
     font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
@@ -158,8 +197,8 @@ QPushButton {
     background-color: #1E222A;
     color: #E2E8F0;
     border: 1px solid #2D3440;
-    border-radius: 10px;
-    padding: 6px 11px;
+    border-radius: 9px;
+    padding: 5px 11px;
     font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
     font-size: 12px;
     font-weight: 500;
@@ -175,6 +214,33 @@ QPushButton:disabled {
     color: #64748B;
     background-color: #171A20;
     border-color: #232833;
+}
+QPushButton#HotkeyRecBtn {
+    font-family: "Cascadia Mono", "Consolas", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 10px;
+    min-width: 175px;
+    text-align: center;
+}
+QPushButton#HotkeyRecBtn[recording="true"] {
+    background-color: #1E3A8A;
+    border-color: #60A5FA;
+    color: #FFFFFF;
+}
+QPushButton#ClearBtn {
+    min-width: 28px;
+    max-width: 28px;
+    padding: 5px 0px;
+    color: #94A3B8;
+}
+QPushButton#ClearBtn:hover {
+    color: #F8FAFC;
+}
+QPushButton#FooterBtn {
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 7px;
 }
 QPushButton#PillPrimaryBtn {
     background-color: #2563EB;
@@ -244,7 +310,7 @@ QComboBox {
     color: #F1F5F9;
     border: 1px solid #2D3440;
     border-radius: 8px;
-    padding: 6px 10px;
+    padding: 5px 10px;
     font-size: 12px;
 }
 QComboBox:hover {
@@ -310,6 +376,17 @@ QMenu::separator {
 """
 
 
+class _UpdateCheckThread(QThread):
+    result_ready = Signal(str, str, str)  # latest_tag, url, err
+
+    def run(self) -> None:
+        try:
+            tag, url = fetch_latest_github_release(GITHUB_REPO)
+            self.result_ready.emit(tag, url, "")
+        except Exception as exc:
+            self.result_ready.emit("", "", str(exc))
+
+
 class _Bridge(QObject):
     speak_latest_requested = Signal()
     speak_selection_requested = Signal()
@@ -321,39 +398,81 @@ class _Bridge(QObject):
     reply_next_requested = Signal()
     reply_prev_requested = Signal()
     history_changed = Signal()
+    show_requested = Signal()
     new_reply_received = Signal(str, bool)
 
 
 class SettingsWindow(QDialog):
-    """Standalone centered Graphite + Crisp Blue settings window."""
+    """Tabbed Graphite + Crisp Blue settings window (Audio | Widget | Hotkeys)."""
 
     def __init__(self, ctrl: "MadTTSController") -> None:
         super().__init__(None)
         self.ctrl = ctrl
         self.setObjectName("SettingsDialog")
-        self.setWindowTitle("Mad TTS Widget — Settings")
+        self.setWindowTitle(f"Mad TTS Widget — Settings (v{APP_VERSION})")
         self.setWindowIcon(app_tray_icon())
-        self.setFixedWidth(470)
+        self.setFixedWidth(495)
         self.setWindowFlags(
             Qt.WindowType.Window
             | Qt.WindowType.WindowTitleHint
             | Qt.WindowType.WindowCloseButtonHint
         )
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 16, 18, 16)
-        layout.setSpacing(10)
+        self._all_voices: list[dict[str, str]] = load_cached_voices()
+        self._fetch_thread: FetchVoicesThread | None = None
+        self._update_thread: _UpdateCheckThread | None = None
 
-        hdr = QLabel("Voice & Playback Settings")
-        hdr.setObjectName("SectionTitle")
-        layout.addWidget(hdr)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
+
+        self.tabs = QTabWidget()
+        root.addWidget(self.tabs)
+
+        self._build_audio_tab()
+        self._build_widget_tab()
+        self._build_hotkeys_tab()
+
+        # Footer bar
+        footer = QHBoxLayout()
+        footer.setSpacing(6)
+        ver_lbl = QLabel(f"v{APP_VERSION}")
+        ver_lbl.setObjectName("MutedLabel")
+
+        self.reset_pos_btn = QPushButton("Reset Position")
+        self.reset_pos_btn.setObjectName("FooterBtn")
+        self.reset_pos_btn.clicked.connect(self.ctrl.reset_position)
+
+        self.open_log_btn = QPushButton("Open Log")
+        self.open_log_btn.setObjectName("FooterBtn")
+        self.open_log_btn.clicked.connect(self.ctrl.open_log_file)
+
+        self.update_btn = QPushButton("Check Updates")
+        self.update_btn.setObjectName("FooterBtn")
+        self.update_btn.clicked.connect(self._on_check_updates)
+
+        footer.addWidget(ver_lbl)
+        footer.addStretch(1)
+        footer.addWidget(self.reset_pos_btn)
+        footer.addWidget(self.open_log_btn)
+        footer.addWidget(self.update_btn)
+        root.addLayout(footer)
+
+        self.setStyleSheet(QSS)
+        self.sync_from_config()
+
+    def _build_audio_tab(self) -> None:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
 
         # Engine
         eng_row = QHBoxLayout()
         eng_row.setSpacing(8)
         eng_lbl = QLabel("Engine")
         eng_lbl.setObjectName("MutedLabel")
-        eng_lbl.setFixedWidth(54)
+        eng_lbl.setFixedWidth(60)
         self.engine_combo = QComboBox()
         self.engine_combo.addItem("Edge Neural (Online, Free)", "edge-tts")
         self.engine_combo.addItem("Windows Built-in (100% Offline)", "windows-offline")
@@ -362,30 +481,43 @@ class SettingsWindow(QDialog):
         eng_row.addWidget(self.engine_combo, 1)
         layout.addLayout(eng_row)
 
+        # Language filter + Load All 300+
+        lang_row = QHBoxLayout()
+        lang_row.setSpacing(8)
+        l_lbl = QLabel("Language")
+        l_lbl.setObjectName("MutedLabel")
+        l_lbl.setFixedWidth(60)
+        self.lang_combo = QComboBox()
+        self.lang_combo.currentIndexChanged.connect(self._populate_voices)
+        self.load_voices_btn = QPushButton("Load All 300+")
+        self.load_voices_btn.setToolTip("Download full Microsoft neural voice list")
+        self.load_voices_btn.clicked.connect(self._on_load_all_voices)
+        lang_row.addWidget(l_lbl)
+        lang_row.addWidget(self.lang_combo, 1)
+        lang_row.addWidget(self.load_voices_btn)
+        layout.addLayout(lang_row)
+
         # Voice + Preview
         voice_row = QHBoxLayout()
         voice_row.setSpacing(8)
         v_lbl = QLabel("Voice")
         v_lbl.setObjectName("MutedLabel")
-        v_lbl.setFixedWidth(54)
+        v_lbl.setFixedWidth(60)
         self.voice_combo = QComboBox()
-        for vid, label in VOICE_CATALOG:
-            self.voice_combo.addItem(label, vid)
         self.voice_combo.currentIndexChanged.connect(self._on_voice_changed)
         self.preview_btn = QPushButton("Preview")
-        self.preview_btn.setToolTip("Hear a live sample of the selected voice")
         self.preview_btn.clicked.connect(self._on_preview)
         voice_row.addWidget(v_lbl)
         voice_row.addWidget(self.voice_combo, 1)
         voice_row.addWidget(self.preview_btn)
         layout.addLayout(voice_row)
 
-        # Output audio device row
+        # Output device
         dev_row = QHBoxLayout()
         dev_row.setSpacing(8)
         d_lbl = QLabel("Output")
         d_lbl.setObjectName("MutedLabel")
-        d_lbl.setFixedWidth(54)
+        d_lbl.setFixedWidth(60)
         self.device_combo = QComboBox()
         self.device_combo.currentIndexChanged.connect(self._on_device_changed)
         dev_row.addWidget(d_lbl)
@@ -398,25 +530,25 @@ class SettingsWindow(QDialog):
         spd_row.setSpacing(6)
         s_lbl = QLabel("Speed")
         s_lbl.setObjectName("MutedLabel")
-        s_lbl.setFixedWidth(54)
+        s_lbl.setFixedWidth(60)
         spd_row.addWidget(s_lbl)
         self.speed_buttons: dict[float, QPushButton] = {}
         for spd in SPEED_OPTIONS:
             btn = QPushButton(_fmt_speed(spd))
             btn.setObjectName("SpeedSegBtn")
             btn.setCheckable(True)
-            btn.clicked.connect(lambda _c=False, s=spd: self._on_speed_clicked(s))
+            btn.clicked.connect(lambda _c=False, s=spd: self.ctrl.set_speed_live(s))
             self.speed_buttons[spd] = btn
             spd_row.addWidget(btn)
         spd_row.addStretch(1)
         layout.addLayout(spd_row)
 
-        # Volume slider row
+        # Volume slider
         vol_row = QHBoxLayout()
         vol_row.setSpacing(8)
         vol_lbl = QLabel("Volume")
         vol_lbl.setObjectName("MutedLabel")
-        vol_lbl.setFixedWidth(54)
+        vol_lbl.setFixedWidth(60)
         self.volume_slider = QSlider(Qt.Orientation.Horizontal)
         self.volume_slider.setRange(0, 100)
         self.volume_slider.setSingleStep(5)
@@ -432,39 +564,73 @@ class SettingsWindow(QDialog):
         vol_row.addWidget(self.volume_val_lbl)
         layout.addLayout(vol_row)
 
-        # Opacity slider row
-        op_col = QVBoxLayout()
-        op_col.setSpacing(2)
-        op_row = QHBoxLayout()
-        op_row.setSpacing(8)
-        o_lbl = QLabel("Opacity")
-        o_lbl.setObjectName("MutedLabel")
-        o_lbl.setFixedWidth(54)
-        self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
-        self.opacity_slider.setRange(30, 100)
-        self.opacity_slider.setSingleStep(5)
-        self.opacity_slider.valueChanged.connect(self._on_opacity_changed)
-        self.opacity_val_lbl = QLabel("95%")
-        self.opacity_val_lbl.setObjectName("MonoValLabel")
-        self.opacity_val_lbl.setFixedWidth(36)
-        self.opacity_val_lbl.setAlignment(
+        div = QFrame()
+        div.setObjectName("HDivider")
+        layout.addWidget(div)
+
+        self.auto_lang_toggle = self._add_toggle_row(
+            layout,
+            "Auto-detect language voice",
+            "Automatically switches voice for Bangla, Hindi, Arabic, CJK, etc.",
+            lambda c: self.ctrl.set_auto_detect_language(c),
+        )
+        layout.addStretch(1)
+        self._populate_lang_filter()
+        self._populate_voices()
+        self.tabs.addTab(tab, "Audio")
+
+    def _build_widget_tab(self) -> None:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
+
+        # Hover opacity slider
+        hop_row = QHBoxLayout()
+        hop_row.setSpacing(8)
+        h_lbl = QLabel("Hover Opacity")
+        h_lbl.setObjectName("MutedLabel")
+        h_lbl.setFixedWidth(84)
+        self.hover_op_slider = QSlider(Qt.Orientation.Horizontal)
+        self.hover_op_slider.setRange(30, 100)
+        self.hover_op_slider.setSingleStep(5)
+        self.hover_op_slider.valueChanged.connect(self._on_hover_opacity_changed)
+        self.hover_op_val = QLabel("95%")
+        self.hover_op_val.setObjectName("MonoValLabel")
+        self.hover_op_val.setFixedWidth(36)
+        self.hover_op_val.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
-        op_row.addWidget(o_lbl)
-        op_row.addWidget(self.opacity_slider, 1)
-        op_row.addWidget(self.opacity_val_lbl)
-        op_sub = QLabel("Hover opacity — fades to 18% when mouse leaves")
-        op_sub.setObjectName("MutedLabel")
-        op_sub.setContentsMargins(62, 0, 0, 0)
-        op_col.addLayout(op_row)
-        op_col.addWidget(op_sub)
-        layout.addLayout(op_col)
+        hop_row.addWidget(h_lbl)
+        hop_row.addWidget(self.hover_op_slider, 1)
+        hop_row.addWidget(self.hover_op_val)
+        layout.addLayout(hop_row)
+
+        # Idle opacity slider
+        iop_row = QHBoxLayout()
+        iop_row.setSpacing(8)
+        i_lbl = QLabel("Idle Opacity")
+        i_lbl.setObjectName("MutedLabel")
+        i_lbl.setFixedWidth(84)
+        self.idle_op_slider = QSlider(Qt.Orientation.Horizontal)
+        self.idle_op_slider.setRange(5, 100)
+        self.idle_op_slider.setSingleStep(5)
+        self.idle_op_slider.valueChanged.connect(self._on_idle_opacity_changed)
+        self.idle_op_val = QLabel("18%")
+        self.idle_op_val.setObjectName("MonoValLabel")
+        self.idle_op_val.setFixedWidth(36)
+        self.idle_op_val.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
+        iop_row.addWidget(i_lbl)
+        iop_row.addWidget(self.idle_op_slider, 1)
+        iop_row.addWidget(self.idle_op_val)
+        layout.addLayout(iop_row)
 
         div = QFrame()
         div.setObjectName("HDivider")
         layout.addWidget(div)
 
-        # Toggles
         self.dock_toggle = self._add_toggle_row(
             layout,
             "Dock to Taskbar",
@@ -507,20 +673,68 @@ class SettingsWindow(QDialog):
             None,
             self._on_startup_toggled,
         )
+        layout.addStretch(1)
+        self.tabs.addTab(tab, "Widget")
 
-        # Hotkeys summary
-        hk = self.ctrl.config.get("hotkeys", {})
-        hk_label = QLabel(
-            f"Hotkeys: {_fmt_hotkey(hk.get('play_latest', 'Ctrl+Shift+L'))} Latest · "
-            f"{_fmt_hotkey(hk.get('play_clipboard', 'Ctrl+Shift+C'))} Clip · "
-            f"{_fmt_hotkey(hk.get('stop', 'Ctrl+Shift+X'))} Stop · Scroll/Media: Skip ±1"
+    def _build_hotkeys_tab(self) -> None:
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
+
+        intro = QLabel("Click any shortcut button, then press your new key combination.")
+        intro.setObjectName("MutedLabel")
+        layout.addWidget(intro)
+
+        self.hotkey_recorders: dict[str, HotkeyRecorder] = {}
+        rows = [
+            ("play_latest", "Play Latest Reply"),
+            ("play_clipboard", "Play Clipboard"),
+            ("play_selection", "Read Highlighted Text"),
+            ("stop", "Stop Playback"),
+        ]
+        for key_name, label in rows:
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            lbl = QLabel(label)
+            rec = HotkeyRecorder("")
+            rec.hotkey_changed.connect(
+                lambda combo, k=key_name: self.ctrl.update_hotkey(k, combo)
+            )
+            rec.recording_changed.connect(
+                lambda active: self.ctrl.set_hotkeys_paused(active)
+            )
+            clr = QPushButton("×")
+            clr.setObjectName("ClearBtn")
+            clr.setToolTip("Clear shortcut")
+            clr.clicked.connect(lambda _c=False, k=key_name: self.ctrl.update_hotkey(k, ""))
+            self.hotkey_recorders[key_name] = rec
+            row.addWidget(lbl, 1)
+            row.addWidget(rec)
+            row.addWidget(clr)
+            layout.addLayout(row)
+
+        reset_row = QHBoxLayout()
+        reset_row.addStretch(1)
+        reset_hk_btn = QPushButton("Reset Default Hotkeys")
+        reset_hk_btn.clicked.connect(self.ctrl.reset_default_hotkeys)
+        reset_row.addWidget(reset_hk_btn)
+        layout.addLayout(reset_row)
+
+        div = QFrame()
+        div.setObjectName("HDivider")
+        layout.addWidget(div)
+
+        media_info = QLabel(
+            "Hardware Media Keys (when active or Antigravity focused):\n"
+            "• Play/Pause: tap to Play/Pause · double-press to read highlighted text\n"
+            "• Next / Prev: tap to skip ±1 sentence · press & hold to switch reply"
         )
-        hk_label.setObjectName("MutedLabel")
-        hk_label.setWordWrap(True)
-        layout.addWidget(hk_label)
-
-        self.setStyleSheet(QSS)
-        self.sync_from_config()
+        media_info.setObjectName("MutedLabel")
+        media_info.setWordWrap(True)
+        layout.addWidget(media_info)
+        layout.addStretch(1)
+        self.tabs.addTab(tab, "Hotkeys")
 
     def _add_toggle_row(
         self,
@@ -550,12 +764,56 @@ class SettingsWindow(QDialog):
 
     def closeEvent(self, event) -> None:
         self.hide()
+        self.ctrl.set_hotkeys_paused(False)
         self.ctrl.sync_all_opacities()
         event.accept()
 
     def reject(self) -> None:
         self.hide()
+        self.ctrl.set_hotkeys_paused(False)
         self.ctrl.sync_all_opacities()
+
+    def _populate_lang_filter(self) -> None:
+        cur = self.lang_combo.currentData() if self.lang_combo.count() else "curated"
+        self.lang_combo.blockSignals(True)
+        self.lang_combo.clear()
+        self.lang_combo.addItem("Curated (English + Bangla)", "curated")
+        if self._all_voices:
+            self.lang_combo.addItem(f"All Languages ({len(self._all_voices)})", "all")
+            locales = sorted({v["locale"] for v in self._all_voices if v.get("locale")})
+            for loc in locales:
+                self.lang_combo.addItem(loc, loc)
+        idx = self.lang_combo.findData(cur)
+        self.lang_combo.setCurrentIndex(idx if idx >= 0 else 0)
+        self.lang_combo.blockSignals(False)
+
+    def _populate_voices(self) -> None:
+        mode = self.lang_combo.currentData() or "curated"
+        saved_voice = self.ctrl.config.get("voice", "en-US-AndrewNeural")
+        self.voice_combo.blockSignals(True)
+        self.voice_combo.clear()
+        if mode == "curated" or not self._all_voices:
+            for vid, label in VOICE_CATALOG:
+                self.voice_combo.addItem(label, vid)
+        elif mode == "all":
+            for v in self._all_voices:
+                self.voice_combo.addItem(v["label"], v["id"])
+        else:
+            for v in self._all_voices:
+                if v.get("locale") == mode:
+                    self.voice_combo.addItem(v["label"], v["id"])
+        idx = self.voice_combo.findData(saved_voice)
+        if idx < 0 and mode == "curated" and self._all_voices:
+            # Saved voice is from full catalog — switch filter so it stays visible
+            self.lang_combo.blockSignals(True)
+            self.lang_combo.setCurrentIndex(1)
+            self.lang_combo.blockSignals(False)
+            for v in self._all_voices:
+                self.voice_combo.addItem(v["label"], v["id"])
+            idx = self.voice_combo.findData(saved_voice)
+        if idx >= 0:
+            self.voice_combo.setCurrentIndex(idx)
+        self.voice_combo.blockSignals(False)
 
     def sync_from_config(self) -> None:
         cfg = self.ctrl.config
@@ -565,12 +823,7 @@ class SettingsWindow(QDialog):
             self.engine_combo.setCurrentIndex(idx_e)
             self.engine_combo.blockSignals(False)
 
-        idx_v = self.voice_combo.findData(cfg.get("voice", "en-US-AndrewNeural"))
-        if idx_v >= 0:
-            self.voice_combo.blockSignals(True)
-            self.voice_combo.setCurrentIndex(idx_v)
-            self.voice_combo.blockSignals(False)
-
+        self._populate_voices()
         self._refresh_devices()
 
         cur_spd = float(cfg.get("speed", 1.25))
@@ -583,13 +836,20 @@ class SettingsWindow(QDialog):
         self.volume_slider.blockSignals(False)
         self.volume_val_lbl.setText(f"{vol}%")
 
-        op = int(cfg.get("hover_opacity", 95))
-        self.opacity_slider.blockSignals(True)
-        self.opacity_slider.setValue(op)
-        self.opacity_slider.blockSignals(False)
-        self.opacity_val_lbl.setText(f"{op}%")
+        hop = int(cfg.get("hover_opacity", 95))
+        self.hover_op_slider.blockSignals(True)
+        self.hover_op_slider.setValue(hop)
+        self.hover_op_slider.blockSignals(False)
+        self.hover_op_val.setText(f"{hop}%")
+
+        iop = int(cfg.get("idle_opacity", 18))
+        self.idle_op_slider.blockSignals(True)
+        self.idle_op_slider.setValue(iop)
+        self.idle_op_slider.blockSignals(False)
+        self.idle_op_val.setText(f"{iop}%")
 
         pairs = [
+            (self.auto_lang_toggle, bool(cfg.get("auto_detect_language", True))),
             (self.dock_toggle, bool(cfg.get("docked_mode", False))),
             (self.all_mon_toggle, bool(cfg.get("dock_all_monitors", True))),
             (self.fullscreen_toggle, bool(cfg.get("fullscreen_hide", True))),
@@ -605,13 +865,43 @@ class SettingsWindow(QDialog):
 
         self.all_mon_toggle.setEnabled(bool(cfg.get("docked_mode", False)))
 
+        hk = cfg.get("hotkeys", {})
+        for k, rec in self.hotkey_recorders.items():
+            rec.set_combo(str(hk.get(k, "")))
+
     def _on_engine_changed(self) -> None:
         self.ctrl.config["engine"] = self.engine_combo.currentData()
         save_config(self.ctrl.config)
 
     def _on_voice_changed(self) -> None:
-        self.ctrl.config["voice"] = self.voice_combo.currentData()
-        save_config(self.ctrl.config)
+        vid = self.voice_combo.currentData()
+        if vid:
+            self.ctrl.config["voice"] = vid
+            save_config(self.ctrl.config)
+
+    def _on_load_all_voices(self) -> None:
+        self.load_voices_btn.setEnabled(False)
+        self.load_voices_btn.setText("Loading…")
+        t = FetchVoicesThread(self)
+        t.voices_loaded.connect(self._on_voices_loaded)
+        t.failed.connect(self._on_voices_failed)
+        self._fetch_thread = t
+        t.start()
+
+    def _on_voices_loaded(self, items: list[dict[str, str]]) -> None:
+        self._all_voices = items
+        self.load_voices_btn.setEnabled(True)
+        self.load_voices_btn.setText(f"Loaded ({len(items)})")
+        self._populate_lang_filter()
+        idx_all = self.lang_combo.findData("all")
+        if idx_all >= 0:
+            self.lang_combo.setCurrentIndex(idx_all)
+        self._populate_voices()
+
+    def _on_voices_failed(self, err: str) -> None:
+        self.load_voices_btn.setEnabled(True)
+        self.load_voices_btn.setText("Load All 300+")
+        self.ctrl.logger.warning("Failed to fetch full voice list: %s", err)
 
     def _refresh_devices(self) -> None:
         pref = self.ctrl.config.get("audio_device", "default")
@@ -633,16 +923,17 @@ class SettingsWindow(QDialog):
             voice, float(self.ctrl.config["speed"]), int(self.ctrl.config["volume"])
         )
 
-    def _on_speed_clicked(self, spd: float) -> None:
-        self.ctrl.set_speed_live(spd)
-
     def _on_volume_changed(self, val: int) -> None:
         self.volume_val_lbl.setText(f"{val}%")
         self.ctrl.set_volume_live(val)
 
-    def _on_opacity_changed(self, val: int) -> None:
-        self.opacity_val_lbl.setText(f"{val}%")
+    def _on_hover_opacity_changed(self, val: int) -> None:
+        self.hover_op_val.setText(f"{val}%")
         self.ctrl.set_hover_opacity(val)
+
+    def _on_idle_opacity_changed(self, val: int) -> None:
+        self.idle_op_val.setText(f"{val}%")
+        self.ctrl.set_idle_opacity(val)
 
     def _on_startup_toggled(self, checked: bool) -> None:
         target = EXE_FILE if EXE_FILE.exists() else (BASE_DIR / "launch.vbs")
@@ -653,9 +944,32 @@ class SettingsWindow(QDialog):
             self.startup_toggle.setChecked(is_startup_enabled())
             self.startup_toggle.blockSignals(False)
 
+    def _on_check_updates(self) -> None:
+        self.update_btn.setEnabled(False)
+        self.update_btn.setText("Checking…")
+        t = _UpdateCheckThread(self)
+        t.result_ready.connect(self._on_update_result)
+        self._update_thread = t
+        t.start()
+
+    def _on_update_result(self, tag: str, url: str, err: str) -> None:
+        self.update_btn.setEnabled(True)
+        if err or not tag:
+            self.update_btn.setText("Check Failed")
+            return
+        remote_clean = tag.lstrip("v")
+        if remote_clean != APP_VERSION and tuple(
+            int(x) for x in remote_clean.split(".") if x.isdigit()
+        ) > tuple(int(x) for x in APP_VERSION.split(".") if x.isdigit()):
+            self.update_btn.setText(f"Update {tag} ↗")
+            if url:
+                QDesktopServices.openUrl(QUrl(url))
+        else:
+            self.update_btn.setText("Up to date ✓")
+
 
 class BarWidget(QWidget):
-    """Renders either Floating Pill (~160x44) or Taskbar-Docked Bar (~226x36)."""
+    """Renders either Floating Pill (~152x42) or Taskbar-Docked Bar (~215x36)."""
 
     def __init__(
         self,
@@ -699,10 +1013,7 @@ class BarWidget(QWidget):
         outer.addWidget(self.container)
 
         row = QHBoxLayout(self.container)
-        if self.docked:
-            row.setContentsMargins(8, 0, 8, 0)
-        else:
-            row.setContentsMargins(10, 0, 10, 0)
+        row.setContentsMargins(8 if self.docked else 10, 0, 8 if self.docked else 10, 0)
         row.setSpacing(6)
 
         if not self.docked:
@@ -719,9 +1030,7 @@ class BarWidget(QWidget):
         self.play_btn = PlayPauseButton()
         self.play_btn.setObjectName("PillPrimaryBtn")
         self.play_btn.setIcon(svg_icon("play", "#FFFFFF", 13))
-        self.play_btn.setToolTip(
-            "Click: Play/Pause · Double-click: Play Latest fresh (Ctrl+Shift+L)"
-        )
+        self.play_btn.setToolTip("Click: Play/Pause · Double-click: Play Latest fresh")
         self.play_btn.single_clicked.connect(self.ctrl.play_or_toggle_pause)
         self.play_btn.double_clicked.connect(self.ctrl.play_latest)
         row.addWidget(self.play_btn)
@@ -729,14 +1038,14 @@ class BarWidget(QWidget):
         self.stop_btn = QPushButton()
         self.stop_btn.setObjectName("PillIconBtn")
         self.stop_btn.setIcon(svg_icon("stop", "#E2E8F0", 12))
-        self.stop_btn.setToolTip("Stop playback (Ctrl+Shift+X)")
+        self.stop_btn.setToolTip("Stop playback")
         self.stop_btn.clicked.connect(self.ctrl.stop_all)
         row.addWidget(self.stop_btn)
 
         self.clip_btn = QPushButton()
         self.clip_btn.setObjectName("PillIconBtn")
         self.clip_btn.setIcon(svg_icon("clipboard", "#E2E8F0", 13))
-        self.clip_btn.setToolTip("Read Windows clipboard aloud (Ctrl+Shift+C)")
+        self.clip_btn.setToolTip("Read Windows clipboard aloud")
         self.clip_btn.clicked.connect(self.ctrl.play_clipboard)
         row.addWidget(self.clip_btn)
 
@@ -757,7 +1066,6 @@ class BarWidget(QWidget):
             self.speed_btn = None
             self.history_btn = None
 
-        # Overlay progress bar flush along the bottom edge so icons stay dead-center
         self.progress_bar = ScrubProgressBar(self.container)
         self.progress_bar.seek_requested.connect(self.ctrl.tts.seek_to_ratio)
 
@@ -932,9 +1240,15 @@ class BarWidget(QWidget):
 class MadTTSController(QObject):
     """Owns TTSEngine, synced BarWidgets, SettingsWindow, Tray, HTTP & Media Keys."""
 
-    def __init__(self, logger: logging.Logger, headless_test: bool = False) -> None:
+    def __init__(
+        self,
+        logger: logging.Logger,
+        headless_test: bool = False,
+        guard: SingleInstanceGuard | None = None,
+    ) -> None:
         super().__init__()
         self.logger = logger
+        self._guard = guard
         self.config: dict[str, Any] = load_config()
         self.history: list[dict[str, Any]] = load_history()
         self._current_history_idx = 0
@@ -945,6 +1259,7 @@ class MadTTSController(QObject):
         self._bars: list[BarWidget] = []
         self._hidden_by_user = False
         self._hidden_by_fullscreen = False
+        self._hotkeys = None
 
         self.bridge = _Bridge()
         self.tts = TTSEngine(self)
@@ -959,7 +1274,7 @@ class MadTTSController(QObject):
             self._setup_tray()
             self._start_watcher()
             self._start_http_server()
-            self._start_hotkeys()
+            self.reload_hotkeys()
             self._start_media_keys()
             self._start_fullscreen_timer()
             self._start_zorder_timer()
@@ -980,6 +1295,7 @@ class MadTTSController(QObject):
         self.bridge.reply_next_requested.connect(lambda: self.switch_reply(-1))
         self.bridge.reply_prev_requested.connect(lambda: self.switch_reply(1))
         self.bridge.history_changed.connect(self.reload_history)
+        self.bridge.show_requested.connect(self._show_from_existing_signal)
         self.bridge.new_reply_received.connect(self._on_new_reply)
 
     def _on_tts_state(self, state: str) -> None:
@@ -999,7 +1315,7 @@ class MadTTSController(QObject):
         for bar in self._bars:
             bar.refresh_progress(ratio, active)
 
-    # --- Bar management (Floating Pill vs Multi-Monitor Taskbar-Docked) ---
+    # --- Bar management ---
 
     def rebuild_bars(self) -> None:
         for bar in self._bars:
@@ -1044,8 +1360,7 @@ class MadTTSController(QObject):
         if isinstance(offset_x, int):
             x = max(bx + 8, min(bx + offset_x, bx + bw - bar.width() - 8))
         else:
-            x = bx + bw - bar.width() - 280
-            x = max(bx + 8, x)
+            x = max(bx + 8, bx + bw - bar.width() - 280)
         bar.move(x, y)
 
     def _position_floating_bar(self, bar: BarWidget, screens: list[QScreen]) -> None:
@@ -1086,23 +1401,43 @@ class MadTTSController(QObject):
             if bar.docked and bar.target_screen:
                 self._position_docked_bar(bar, bar.target_screen)
 
+    def reset_position(self) -> None:
+        self.config["window_x"] = None
+        self.config["window_y"] = None
+        self.config["dock_offset_x"] = None
+        self.config["monitor_name"] = None
+        self.config["position_locked"] = False
+        save_config(self.config)
+        self.settings_win.sync_from_config()
+        self.rebuild_bars()
+        self._show_toast("Position reset to primary monitor")
+
+    def open_log_file(self) -> None:
+        if not LOG_FILE.exists():
+            LOG_FILE.write_text("", encoding="utf-8")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(LOG_FILE)))
+
     # --- Playback & Queue ---
 
     def reload_history(self) -> None:
         self.history = load_history()
 
-    def speak_text(self, text: str) -> None:
-        self._reply_queue.clear()
-        if not text.strip():
-            return
-        self._last_spoken_text = text
+    def _speak_opts(self, text: str) -> None:
         self.tts.speak(
             text,
             self.config["engine"],
             self.config["voice"],
             float(self.config["speed"]),
             int(self.config.get("volume", 100)),
+            bool(self.config.get("auto_detect_language", True)),
         )
+
+    def speak_text(self, text: str) -> None:
+        self._reply_queue.clear()
+        if not text.strip():
+            return
+        self._last_spoken_text = text
+        self._speak_opts(text)
 
     def play_or_toggle_pause(self) -> None:
         if self.tts.state in ("playing", "paused"):
@@ -1124,13 +1459,7 @@ class MadTTSController(QObject):
             self._on_status_changed("No Antigravity reply saved yet")
             return
         self._last_spoken_text = text
-        self.tts.speak(
-            text,
-            self.config["engine"],
-            self.config["voice"],
-            float(self.config["speed"]),
-            int(self.config.get("volume", 100)),
-        )
+        self._speak_opts(text)
 
     def play_latest_with_toast(self) -> None:
         self.play_latest()
@@ -1138,7 +1467,6 @@ class MadTTSController(QObject):
             self._show_toast(f'Latest · "{make_preview(self.history[0].get("text", ""), 34)}"')
 
     def play_selection_or_latest(self) -> None:
-        """Read highlighted text via temporary Ctrl+C (preserving clipboard), or Latest."""
         cb = QApplication.clipboard()
         if not cb:
             self.play_latest_with_toast()
@@ -1161,7 +1489,6 @@ class MadTTSController(QObject):
             self.play_latest_with_toast()
 
     def export_audio_mp3(self) -> None:
-        """Export current/latest reply or clipboard text as a neural .mp3 file."""
         text = self._last_spoken_text.strip()
         if not text:
             self.reload_history()
@@ -1199,7 +1526,6 @@ class MadTTSController(QObject):
         t.start()
 
     def switch_reply(self, delta: int) -> None:
-        """Switch to older (+1) or newer (-1) Antigravity reply and speak it."""
         self.reload_history()
         if not self.history:
             self._show_toast("No saved replies yet")
@@ -1216,16 +1542,12 @@ class MadTTSController(QObject):
     def _skip_next_with_toast(self) -> None:
         self.tts.skip_next()
         if self.tts._chunks and self.tts.state != "idle":
-            self._show_toast(
-                f"Sentence {self.tts._current_idx + 1}/{len(self.tts._chunks)}"
-            )
+            self._show_toast(f"Sentence {self.tts._current_idx + 1}/{len(self.tts._chunks)}")
 
     def _skip_prev_with_toast(self) -> None:
         self.tts.skip_prev()
         if self.tts._chunks and self.tts.state != "idle":
-            self._show_toast(
-                f"Sentence {self.tts._current_idx + 1}/{len(self.tts._chunks)}"
-            )
+            self._show_toast(f"Sentence {self.tts._current_idx + 1}/{len(self.tts._chunks)}")
 
     def _show_toast(self, msg: str, duration_ms: int = 1500) -> None:
         anchor = next((b for b in self._bars if b.isVisible()), None)
@@ -1240,13 +1562,7 @@ class MadTTSController(QObject):
             self._on_status_changed("Clipboard has no readable text")
             return
         self._last_spoken_text = cleaned
-        self.tts.speak(
-            cleaned,
-            self.config["engine"],
-            self.config["voice"],
-            float(self.config["speed"]),
-            int(self.config.get("volume", 100)),
-        )
+        self._speak_opts(cleaned)
 
     def stop_all(self) -> None:
         self._reply_queue.clear()
@@ -1265,26 +1581,16 @@ class MadTTSController(QObject):
                 self._reply_queue.append(text)
             self._on_status_changed(f"Speaking ({len(self._reply_queue)} queued)")
         else:
-            self.tts.speak(
-                text,
-                self.config["engine"],
-                self.config["voice"],
-                float(self.config["speed"]),
-                int(self.config.get("volume", 100)),
-            )
+            self._last_spoken_text = text
+            self._speak_opts(text)
 
     def _on_playback_completed(self) -> None:
         if self._reply_queue:
             next_text = self._reply_queue.popleft()
-            self.tts.speak(
-                next_text,
-                self.config["engine"],
-                self.config["voice"],
-                float(self.config["speed"]),
-                int(self.config.get("volume", 100)),
-            )
+            self._last_spoken_text = next_text
+            self._speak_opts(next_text)
 
-    # --- Settings setters ---
+    # --- Settings setters & Live Hotkey Rebinding ---
 
     def cycle_speed(self) -> None:
         cur = float(self.config.get("speed", 1.25))
@@ -1313,11 +1619,23 @@ class MadTTSController(QObject):
         save_config(self.config)
         self.tts.set_audio_device(self.config["audio_device"])
 
+    def set_auto_detect_language(self, enabled: bool) -> None:
+        self.config["auto_detect_language"] = bool(enabled)
+        save_config(self.config)
+        self.settings_win.sync_from_config()
+
     def set_hover_opacity(self, pct: int) -> None:
         self.config["hover_opacity"] = max(30, min(100, int(pct)))
         save_config(self.config)
         for bar in self._bars:
             bar.set_immediate_opacity(self.config["hover_opacity"] / 100.0)
+
+    def set_idle_opacity(self, pct: int) -> None:
+        self.config["idle_opacity"] = max(5, min(100, int(pct)))
+        save_config(self.config)
+        for bar in self._bars:
+            if not bar._hovered:
+                bar.set_immediate_opacity(self.config["idle_opacity"] / 100.0)
 
     def sync_all_opacities(self) -> None:
         for bar in self._bars:
@@ -1366,6 +1684,53 @@ class MadTTSController(QObject):
         self.config["media_keys_enabled"] = bool(enabled)
         save_config(self.config)
         self.settings_win.sync_from_config()
+
+    def update_hotkey(self, key_name: str, combo: str) -> None:
+        self.config.setdefault("hotkeys", {})[key_name] = combo
+        save_config(self.config)
+        self.settings_win.sync_from_config()
+        self.reload_hotkeys()
+
+    def reset_default_hotkeys(self) -> None:
+        self.config["hotkeys"] = dict(DEFAULT_CONFIG["hotkeys"])
+        save_config(self.config)
+        self.settings_win.sync_from_config()
+        self.reload_hotkeys()
+
+    def set_hotkeys_paused(self, paused: bool) -> None:
+        if paused:
+            self._stop_hotkeys()
+        else:
+            self.reload_hotkeys()
+
+    def _stop_hotkeys(self) -> None:
+        if getattr(self, "_hotkeys", None):
+            try:
+                self._hotkeys.stop()
+            except Exception:
+                pass
+            self._hotkeys = None
+
+    def reload_hotkeys(self) -> None:
+        self._stop_hotkeys()
+        hk = self.config.get("hotkeys", {})
+        mapping = {}
+        try:
+            if hk.get("play_latest"):
+                mapping[hk["play_latest"]] = self.bridge.speak_latest_requested.emit
+            if hk.get("play_clipboard"):
+                mapping[hk["play_clipboard"]] = self.bridge.speak_clipboard_requested.emit
+            if hk.get("play_selection"):
+                mapping[hk["play_selection"]] = self.bridge.speak_selection_requested.emit
+            if hk.get("stop"):
+                mapping[hk["stop"]] = self.bridge.stop_requested.emit
+            if mapping:
+                self._hotkeys = keyboard.GlobalHotKeys(mapping)
+                self._hotkeys.daemon = True
+                self._hotkeys.start()
+        except Exception as exc:
+            self.logger.warning("Global hotkeys unavailable: %s", exc)
+            self._hotkeys = None
 
     # --- Menus & Windows ---
 
@@ -1445,6 +1810,11 @@ class MadTTSController(QObject):
         self.settings_win.raise_()
         self.settings_win.activateWindow()
 
+    def _show_from_existing_signal(self) -> None:
+        self._hidden_by_user = False
+        self._apply_visibility()
+        self._show_toast("Mad TTS Widget is already running")
+
     def _apply_visibility(self) -> None:
         should_show = not self._hidden_by_user and not self._hidden_by_fullscreen
         for bar in self._bars:
@@ -1454,7 +1824,7 @@ class MadTTSController(QObject):
             else:
                 bar.hide()
 
-    # --- Tray, Watcher, HTTP, Hotkeys, Media Keys, Fullscreen ---
+    # --- Tray, Watcher, HTTP, Media Keys, Fullscreen, Z-order ---
 
     def _setup_tray(self) -> None:
         self.tray = QSystemTrayIcon(app_tray_icon(), self)
@@ -1481,9 +1851,7 @@ class MadTTSController(QObject):
 
         self._tray_auto_speak_action = QAction("Auto-Speak Replies", self)
         self._tray_auto_speak_action.setCheckable(True)
-        self._tray_auto_speak_action.setChecked(
-            bool(self.config.get("auto_speak", False))
-        )
+        self._tray_auto_speak_action.setChecked(bool(self.config.get("auto_speak", False)))
         self._tray_auto_speak_action.triggered.connect(self.set_auto_speak)
         menu.addAction(self._tray_auto_speak_action)
 
@@ -1573,6 +1941,11 @@ class MadTTSController(QObject):
                     self.send_response(200)
                     self.end_headers()
                     self.wfile.write(b'{"ok":true}')
+                elif self.path == "/show":
+                    bridge.show_requested.emit()
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b'{"ok":true}')
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -1587,23 +1960,6 @@ class MadTTSController(QObject):
         except Exception as exc:
             self.logger.warning("Local HTTP server failed to bind port %d: %s", port, exc)
             self._httpd = None
-
-    def _start_hotkeys(self) -> None:
-        hk = self.config.get("hotkeys", {})
-        mapping = {}
-        try:
-            if hk.get("play_latest"):
-                mapping[hk["play_latest"]] = self.bridge.speak_latest_requested.emit
-            if hk.get("play_clipboard"):
-                mapping[hk["play_clipboard"]] = self.bridge.speak_clipboard_requested.emit
-            if hk.get("stop"):
-                mapping[hk["stop"]] = self.bridge.stop_requested.emit
-            self._hotkeys = keyboard.GlobalHotKeys(mapping)
-            self._hotkeys.daemon = True
-            self._hotkeys.start()
-        except Exception as exc:
-            self.logger.warning("Global hotkeys unavailable: %s", exc)
-            self._hotkeys = None
 
     def _start_media_keys(self) -> None:
         try:
@@ -1628,21 +1984,6 @@ class MadTTSController(QObject):
             self.logger.warning("Media key listener unavailable: %s", exc)
             self._media_keys = None
 
-    def _start_zorder_timer(self) -> None:
-        self._zorder_timer = QTimer(self)
-        self._zorder_timer.timeout.connect(self._keep_docked_on_top)
-        self._zorder_timer.start(200)
-
-    def _keep_docked_on_top(self) -> None:
-        if (
-            bool(self.config.get("docked_mode", False))
-            and not self._hidden_by_user
-            and not self._hidden_by_fullscreen
-        ):
-            for bar in self._bars:
-                if bar.isVisible():
-                    raise_above_taskbar(int(bar.winId()))
-
     def _start_fullscreen_timer(self) -> None:
         self._fs_timer = QTimer(self)
         self._fs_timer.timeout.connect(self._check_fullscreen)
@@ -1659,6 +2000,21 @@ class MadTTSController(QObject):
             self._hidden_by_fullscreen = fs
             self._apply_visibility()
 
+    def _start_zorder_timer(self) -> None:
+        self._zorder_timer = QTimer(self)
+        self._zorder_timer.timeout.connect(self._keep_docked_on_top)
+        self._zorder_timer.start(200)
+
+    def _keep_docked_on_top(self) -> None:
+        if (
+            bool(self.config.get("docked_mode", False))
+            and not self._hidden_by_user
+            and not self._hidden_by_fullscreen
+        ):
+            for bar in self._bars:
+                if bar.isVisible():
+                    raise_above_taskbar(int(bar.winId()))
+
     def quit_app(self) -> None:
         self.toast.hide()
         self.toast.deleteLater()
@@ -1673,19 +2029,23 @@ class MadTTSController(QObject):
                 self._httpd.shutdown()
             except Exception:
                 pass
-        if getattr(self, "_hotkeys", None):
-            try:
-                self._hotkeys.stop()
-            except Exception:
-                pass
+        self._stop_hotkeys()
         if getattr(self, "_media_keys", None):
             self._media_keys.stop()
         if getattr(self, "tray", None):
             self.tray.hide()
+        if self._guard:
+            self._guard.release()
         QApplication.quit()
 
 
 def main() -> int:
+    guard = SingleInstanceGuard()
+    if guard.already_running:
+        cfg = load_config()
+        notify_existing_instance(int(cfg.get("local_port", 18765)))
+        return 0
+
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
             "MadSoftware.MadTTSWidget"
@@ -1697,7 +2057,7 @@ def main() -> int:
     app.setApplicationName("Mad TTS Widget")
     app.setWindowIcon(app_tray_icon())
     app.setQuitOnLastWindowClosed(False)
-    _ctrl = MadTTSController(logger=logger)
+    _ctrl = MadTTSController(logger=logger, guard=guard)
     return app.exec()
 
 

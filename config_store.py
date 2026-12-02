@@ -13,6 +13,9 @@ DATA_DIR = BASE_DIR / "data"
 LATEST_FILE = DATA_DIR / "latest_reply.txt"
 HISTORY_FILE = DATA_DIR / "history.json"
 
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "DrMad14/mad-tts-widget"
+
 SPEED_OPTIONS = [1.0, 1.25, 1.5, 1.75, 2.0]
 
 VOICE_CATALOG = [
@@ -23,6 +26,8 @@ VOICE_CATALOG = [
     ("en-US-EmmaNeural", "Emma — Friendly, articulate female (US)"),
     ("en-GB-SoniaNeural", "Sonia — Crisp British female (UK)"),
     ("en-GB-RyanNeural", "Ryan — Clear British male (UK)"),
+    ("bn-BD-PradeepNeural", "Pradeep — Natural male (Bangla BD)"),
+    ("bn-BD-NabanitaNeural", "Nabanita — Natural female (Bangla BD)"),
 ]
 
 DEFAULT_CONFIG: dict[str, Any] = {
@@ -37,6 +42,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "hover_opacity": 95,
     "idle_opacity": 18,
     "auto_speak": False,
+    "auto_detect_language": True,
     "docked_mode": False,
     "dock_all_monitors": True,
     "dock_offset_x": None,
@@ -47,6 +53,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "hotkeys": {
         "play_latest": "<ctrl>+<shift>+l",
         "play_clipboard": "<ctrl>+<shift>+c",
+        "play_selection": "",
         "stop": "<ctrl>+<shift>+x",
     },
 }
@@ -74,7 +81,7 @@ def load_config() -> dict[str, Any]:
     except Exception:
         cfg["hover_opacity"] = 95
     try:
-        cfg["idle_opacity"] = max(10, min(100, int(cfg.get("idle_opacity", 18))))
+        cfg["idle_opacity"] = max(5, min(100, int(cfg.get("idle_opacity", 18))))
     except Exception:
         cfg["idle_opacity"] = 18
     try:

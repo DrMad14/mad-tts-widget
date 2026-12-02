@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import subprocess
 import sys
@@ -15,12 +16,60 @@ import edge_tts
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
-from text_cleaner import split_sentences
+from text_cleaner import detect_voice_for_text, split_sentences
 
 logger = logging.getLogger("agy_tts")
 
 BASE_DIR = Path(__file__).resolve().parent
 OFFLINE_WORKER = BASE_DIR / "offline_worker.py"
+VOICES_CACHE_FILE = BASE_DIR / "data" / "voices_cache.json"
+
+
+def load_cached_voices() -> list[dict[str, str]]:
+    if not VOICES_CACHE_FILE.exists():
+        return []
+    try:
+        data = json.loads(VOICES_CACHE_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+class FetchVoicesThread(QThread):
+    """Fetches the full 300+ edge-tts voice catalog and caches it locally."""
+
+    voices_loaded = Signal(list)
+    failed = Signal(str)
+
+    def run(self) -> None:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            raw = loop.run_until_complete(edge_tts.list_voices())
+            items: list[dict[str, str]] = []
+            for v in raw:
+                short = str(v.get("ShortName", ""))
+                locale = str(v.get("Locale", ""))
+                gender = str(v.get("Gender", ""))
+                friendly = short.split("-")[-1].replace("Neural", "")
+                items.append(
+                    {
+                        "id": short,
+                        "locale": locale,
+                        "gender": gender,
+                        "label": f"{friendly} — {locale} ({gender})",
+                    }
+                )
+            items.sort(key=lambda x: (x["locale"], x["label"]))
+            VOICES_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+            VOICES_CACHE_FILE.write_text(
+                json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8"
+            )
+            self.voices_loaded.emit(items)
+        except Exception as exc:
+            self.failed.emit(str(exc))
+        finally:
+            loop.close()
 
 
 class _EdgeProducerThread(QThread):
@@ -36,6 +85,7 @@ class _EdgeProducerThread(QThread):
         chunks: list[str],
         start_idx: int,
         voice: str,
+        auto_detect_language: bool,
         temp_dir: Path,
     ) -> None:
         super().__init__()
@@ -43,6 +93,7 @@ class _EdgeProducerThread(QThread):
         self.chunks = chunks
         self.start_idx = start_idx
         self.voice = voice
+        self.auto_detect_language = auto_detect_language
         self.temp_dir = temp_dir
         self._cancel_event = threading.Event()
 
@@ -78,9 +129,14 @@ class _EdgeProducerThread(QThread):
 
     async def _synth_one(self, sentence: str, out_path: Path) -> None:
         # Synthesize at 1.0x so QMediaPlayer.setPlaybackRate adjusts speed live
+        target_voice = (
+            detect_voice_for_text(sentence, self.voice)
+            if self.auto_detect_language
+            else self.voice
+        )
         communicate = edge_tts.Communicate(
             sentence,
-            voice=self.voice,
+            voice=target_voice,
             rate="+0%",
         )
         await communicate.save(str(out_path))
@@ -220,6 +276,7 @@ class TTSEngine(QObject):
         self._speed = 1.25
         self._volume = 1.0
         self._preferred_engine = "edge-tts"
+        self._auto_detect_language = True
         self._audio_device_pref = "default"
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="agy_tts_"))
@@ -257,6 +314,7 @@ class TTSEngine(QObject):
         voice: str,
         speed: float,
         volume: int = 100,
+        auto_detect_language: bool = True,
     ) -> None:
         """Stop any active playback immediately and speak the provided text."""
         self.stop(quiet=True)
@@ -273,6 +331,7 @@ class TTSEngine(QObject):
         self._preferred_engine = engine
         self._voice = voice
         self._speed = speed
+        self._auto_detect_language = auto_detect_language
         self._volume = max(0.0, min(1.0, volume / 100.0))
         self._audio_output.setVolume(self._volume)
         self._apply_audio_device()
@@ -446,7 +505,12 @@ class TTSEngine(QObject):
         self._set_state("loading", "Preparing neural voice…")
 
         thread = _EdgeProducerThread(
-            gen_id, self._chunks, start_idx, voice, self._temp_dir
+            gen_id,
+            self._chunks,
+            start_idx,
+            voice,
+            self._auto_detect_language,
+            self._temp_dir,
         )
         thread.chunk_ready.connect(self._on_edge_chunk)
         thread.synthesis_finished.connect(self._on_edge_synth_done)

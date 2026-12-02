@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import threading
+import urllib.request
 import winreg
 from ctypes import wintypes
 from pathlib import Path
@@ -271,6 +273,63 @@ def send_ctrl_c() -> None:
         _user32.keybd_event(vk_ctrl, 0, keyeventf_keyup, 0)
     except Exception:
         pass
+
+
+class SingleInstanceGuard:
+    """Named Windows mutex preventing duplicate app/tray instances."""
+
+    def __init__(self, name: str = "Local\\MadSoftware.MadTTSWidget.SingleInstance") -> None:
+        self._handle = None
+        self.already_running = False
+        try:
+            _kernel32.CreateMutexW.argtypes = [
+                ctypes.c_void_p,
+                wintypes.BOOL,
+                wintypes.LPCWSTR,
+            ]
+            _kernel32.CreateMutexW.restype = wintypes.HANDLE
+            self._handle = _kernel32.CreateMutexW(None, False, name)
+            if _kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+                self.already_running = True
+        except Exception:
+            self.already_running = False
+
+    def release(self) -> None:
+        if self._handle:
+            try:
+                _kernel32.CloseHandle(self._handle)
+            except Exception:
+                pass
+            self._handle = None
+
+
+def notify_existing_instance(port: int) -> None:
+    """Ask an already-running widget instance to show/focus itself."""
+    try:
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/show",
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=0.35):
+            pass
+    except Exception:
+        pass
+
+
+def fetch_latest_github_release(repo: str) -> tuple[str, str]:
+    """Return (tag_name, html_url) for the latest GitHub release."""
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/releases/latest",
+        headers={
+            "User-Agent": "MadTTSWidget",
+            "Accept": "application/vnd.github+json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=4.0) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    return str(data.get("tag_name", "")), str(data.get("html_url", ""))
 
 
 class MediaKeyListener:
