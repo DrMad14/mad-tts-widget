@@ -1,0 +1,20 @@
+# Mad TTS Widget
+
+> A lightweight, free, dark-mode Windows 10/11 Floating Pill and Taskbar-Docked neural Text-to-Speech (TTS) widget with an Antigravity `Stop` hook, mixed-language voice auto-switching (Bangla, English, Hindi, Arabic, Japanese, Korean, Chinese, Cyrillic), live audio device switching, hardware media key controls, and automatic offline fallback (`pyttsx3`).
+
+## Downloads & Source
+
+- [Portable Windows ZIP (v1.2.0 — No Python Required)](https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip): Direct download for Windows 10 and Windows 11.
+- [GitHub Releases](https://github.com/DrMad14/mad-tts-widget/releases): All tagged builds and release notes.
+- [GitHub Repository](https://github.com/DrMad14/mad-tts-widget): Full source code under GNU GPLv3.
+
+## Documentation & Guides
+
+- [Full Markdown Documentation (llms-full.txt)](https://drmad14.github.io/mad-tts-widget/llms-full.txt): Complete single-file reference covering installation, Antigravity hook setup, multilingual TTS, all 10 rebindable hotkeys, hardware media controls, known limitations, and FAQ.
+- [Launch Website](https://drmad14.github.io/mad-tts-widget/): Interactive screenshots, tutorials, and FAQ.
+- [Quickstart Guide](https://github.com/DrMad14/mad-tts-widget/blob/main/QUICKSTART.md): Concise getting-started sheet bundled with the app.
+
+## Support, Feedback & Licensing
+
+- [GitHub Issues](https://github.com/DrMad14/mad-tts-widget/issues): Bug reports, feature requests, support questions, and commercial licensing inquiries.
+- [GNU GPLv3 License](https://github.com/DrMad14/mad-tts-widget/blob/main/LICENSE): Open-source copyleft license terms.

@@ -4,6 +4,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional existing release tag to upload ZIP to (e.g. v1.2.0)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -28,7 +33,9 @@ jobs:
       - name: Generate icon & build portable Windows bundle
         shell: pwsh
         run: |
-          python -c "from pathlib import Path; from icons import export_ico; export_ico(Path('mad_tts.ico'))"
+          $ErrorActionPreference = "Stop"
+          python -c "from pathlib import Path; from PySide6.QtGui import QGuiApplication; app = QGuiApplication([]); from icons import export_ico; export_ico(Path('mad_tts.ico'))"
+          if ($LASTEXITCODE -ne 0 -or !(Test-Path mad_tts.ico)) { throw "Failed to generate mad_tts.ico" }
           pyinstaller --onedir --windowed --noconfirm `
             --name MadTTSWidget `
             --icon mad_tts.ico `
@@ -38,6 +45,7 @@ jobs:
             --hidden-import stop_hook `
             --hidden-import offline_worker `
             app.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
           Copy-Item config.example.json dist\MadTTSWidget\config.example.json
           Copy-Item QUICKSTART.md dist\MadTTSWidget\QUICKSTART.md
           Copy-Item LICENSE dist\MadTTSWidget\LICENSE
@@ -46,14 +54,15 @@ jobs:
           Compress-Archive -Path dist\MadTTSWidget\* -DestinationPath MadTTSWidget-Windows.zip -Force
 
       - name: Upload ZIP to GitHub Release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${{ github.event.release.tag_name }}" MadTTSWidget-Windows.zip --clobber
+          $tag = if ("${{ github.event.release.tag_name }}" -ne "") { "${{ github.event.release.tag_name }}" } else { "${{ inputs.release_tag }}" }
+          gh release upload "$tag" MadTTSWidget-Windows.zip --clobber
 
       - name: Upload workflow artifact (manual runs)
-        if: github.event_name != 'release'
+        if: github.event_name != 'release' && inputs.release_tag == ''
         uses: actions/upload-artifact@v4
         with:
           name: MadTTSWidget-Windows

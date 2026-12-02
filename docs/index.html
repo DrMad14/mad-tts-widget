@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mad TTS Widget — Neural TTS Floating Pill &amp; Taskbar Bar for Windows 11</title>
+  <meta name="description" content="Free, dark-mode Windows 10/11 floating pill and taskbar-docked neural Text-to-Speech widget with Antigravity auto-speak, mixed Bangla + English voice switching, live headphone switching, and hardware media key controls.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://drmad14.github.io/mad-tts-widget/">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="alternate" type="text/markdown" href="llms-full.txt" title="Full Markdown documentation for AI agents">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mad TTS Widget">
+  <meta property="og:title" content="Mad TTS Widget — Neural TTS for Windows 11 &amp; Antigravity">
+  <meta property="og:description" content="Free portable Windows 10/11 neural TTS floating pill &amp; taskbar bar. Reads Antigravity replies, clipboard, and mixed Bangla/English text with 318+ voices.">
+  <meta property="og:url" content="https://drmad14.github.io/mad-tts-widget/">
+  <meta property="og:image" content="https://drmad14.github.io/mad-tts-widget/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mad TTS Widget interface showing Settings, Floating Pill, and Taskbar-Docked Bar">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mad TTS Widget — Neural TTS for Windows 11 &amp; Antigravity">
+  <meta name="twitter:description" content="Dark-mode floating pill &amp; taskbar TTS bar with 318+ voices, Bangla + English auto-switching, live audio output switching, and hardware media keys.">
+  <meta name="twitter:image" content="https://drmad14.github.io/mad-tts-widget/assets/og-image.png">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured Data (Schema.org JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Mad TTS Widget",
+        "url": "https://drmad14.github.io/mad-tts-widget/"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Mad TTS Widget",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "1.2.0",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "url": "https://drmad14.github.io/mad-tts-widget/",
+        "downloadUrl": "https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip",
+        "codeRepository": "https://github.com/DrMad14/mad-tts-widget",
+        "image": "https://drmad14.github.io/mad-tts-widget/assets/og-image.png",
+        "screenshot": [
+          "https://drmad14.github.io/mad-tts-widget/assets/pill.png",
+          "https://drmad14.github.io/mad-tts-widget/assets/docked.png",
+          "https://drmad14.github.io/mad-tts-widget/assets/settings_audio.png",
+          "https://drmad14.github.io/mad-tts-widget/assets/settings_widget.png",
+          "https://drmad14.github.io/mad-tts-widget/assets/settings_hotkeys.png"
+        ],
+        "description": "A lightweight, dark-mode Windows 10/11 floating pill and taskbar-docked neural Text-to-Speech (TTS) widget with Antigravity Stop hook integration, mixed-language voice auto-switching, live audio output switching, and automatic offline fallback.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "DrMad14",
+          "url": "https://github.com/DrMad14"
+        }
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to Install Mad TTS Widget on Windows 10/11 Without Python",
+        "description": "Download the portable Windows ZIP, extract it, optionally connect the Antigravity Stop hook, and launch MadTTSWidget.exe.",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "Download the Portable ZIP",
+            "text": "Download MadTTSWidget-Windows.zip from the latest GitHub Release."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "Extract the Folder",
+            "text": "Unzip the archive to a permanent folder such as C:\\Apps\\MadTTSWidget\\."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "Connect Antigravity Hook and Start Menu (Optional)",
+            "text": "Double-click Connect-Antigravity-Hook.bat to wire the mad-tts-stop hook and add Mad TTS Widget to Windows Search."
+          },
+          {
+            "@type": "HowToStep",
+            "position": 4,
+            "name": "Launch Mad TTS Widget",
+            "text": "Double-click MadTTSWidget.exe. If Windows SmartScreen appears for the unsigned binary, choose More info then Run anyway."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Do I need Python installed to use Mad TTS Widget?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Download MadTTSWidget-Windows.zip from the latest release, extract it, and run MadTTSWidget.exe directly with zero Python or dependency setup."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can Mad TTS Widget read mixed Bangla and English text in one selection?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. When Auto-detect language voice is enabled in Settings, Mad TTS Widget splits mixed-script text into per-language segments (including Bangla dari punctuation) and reads each segment with its matching neural voice."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Bluetooth headphone switching work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mad TTS Widget listens for Windows audio device changes and switches to your new default output automatically, or lets you pick a specific headphone or speaker in Settings > Audio > Output."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will hardware media keys hijack Spotify or YouTube?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Hardware Play/Pause, Stop, Next, and Prev keys are only handled by Mad TTS Widget when it is actively playing or paused, or when Antigravity is the active foreground window."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I report a bug or ask about commercial licensing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open a ticket on GitHub Issues at https://github.com/DrMad14/mad-tts-widget/issues for bug reports, feature requests, or commercial licensing inquiries."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/icon.png" alt="Mad TTS Widget logo" width="30" height="30">
+        <span>Mad TTS Widget</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#screenshots">Screenshots</a>
+        <a href="#features">Features</a>
+        <a href="#tutorials">Tutorials</a>
+        <a href="#hotkeys">Hotkeys</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/DrMad14/mad-tts-widget" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-sm" href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download ZIP
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div>
+          <div class="version-row">
+            <a class="version-badge" href="https://github.com/DrMad14/mad-tts-widget/releases/tag/v1.2.0" target="_blank" rel="noopener">
+              <span class="version-dot" aria-hidden="true"></span>
+              v1.2.0 · Portable Windows Build
+            </a>
+          </div>
+          <h1>Neural Text-to-Speech built for Windows 11 and Antigravity.</h1>
+          <p class="hero-lead">
+            Mad TTS Widget is a free, dark-mode Floating Pill and Taskbar-Docked TTS bar that reads your latest Antigravity replies, highlighted text, or Windows clipboard aloud using 318+ Microsoft neural voices, automatic Bangla + English mixed-script switching, and instant offline fallback.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download for Windows (Portable ZIP)
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/DrMad14/mad-tts-widget" target="_blank" rel="noopener">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+              View Source on GitHub
+            </a>
+          </div>
+          <ul class="trust-list">
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              Windows 10 &amp; 11
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              No Python Required
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              318+ Neural Voices
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              GNU GPLv3 Open Source
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-stage">
+          <div class="stage-bar-pair">
+            <div class="stage-item">
+              <span class="stage-caption">Floating Pill (152×42 px)</span>
+              <button type="button" class="zoom-trigger" data-zoom-src="assets/pill.png" data-zoom-alt="Mad TTS Widget Floating Pill mode" data-zoom-title="Floating Pill Mode">
+                <img src="assets/pill.png" alt="Mad TTS Widget Floating Pill mode" width="170">
+              </button>
+            </div>
+            <div class="stage-item">
+              <span class="stage-caption">Taskbar-Docked Bar (36 px tall)</span>
+              <button type="button" class="zoom-trigger" data-zoom-src="assets/docked.png" data-zoom-alt="Mad TTS Widget Taskbar-Docked Bar mode" data-zoom-title="Taskbar-Docked Mode">
+                <img src="assets/docked.png" alt="Mad TTS Widget Taskbar-Docked Bar mode" width="225">
+              </button>
+            </div>
+          </div>
+          <button type="button" class="stage-settings-btn" data-zoom-src="assets/settings_audio.png" data-zoom-alt="Mad TTS Widget Audio Settings screen" data-zoom-title="Audio Settings">
+            <img src="assets/settings_audio.png" alt="Mad TTS Widget Audio Settings tab showing voice, output device, speed, volume, and auto-detect language toggle">
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screenshots Showcase -->
+    <section class="section" id="screenshots">
+      <div class="container">
+        <div class="section-head">
+          <h2>Compact on your screen, complete in Settings</h2>
+          <p>Switch between the Floating Pill and Taskbar-Docked Bar anytime, and configure voices, audio outputs, widget opacity, and all 10 global hotkeys without editing JSON files. Click any screenshot to zoom.</p>
+        </div>
+
+        <div class="showcase-layout">
+          <div class="widget-modes-stack">
+            <article class="shot-card">
+              <h3>Floating Pill</h3>
+              <p>Drag anywhere on any monitor and lock its position per screen. Double-click Play to restart the latest Antigravity reply fresh.</p>
+              <div class="shot-frame">
+                <button type="button" class="zoom-trigger" data-zoom-src="assets/pill.png" data-zoom-alt="Floating Pill screenshot" data-zoom-title="Floating Pill Mode">
+                  <img src="assets/pill.png" alt="Floating Pill mode showing status indicator, Play/Pause, Stop, and Clipboard buttons">
+                </button>
+              </div>
+            </article>
+
+            <article class="shot-card">
+              <h3>Taskbar-Docked Bar</h3>
+              <p>Sits on top of your Windows 11 taskbar with live speed pills (1.0x–2.0x), a 2px-to-5px scrub bar, and a fly-up menu for your last 3 replies.</p>
+              <div class="shot-frame">
+                <button type="button" class="zoom-trigger" data-zoom-src="assets/docked.png" data-zoom-alt="Taskbar-Docked Bar screenshot" data-zoom-title="Taskbar-Docked Mode">
+                  <img src="assets/docked.png" alt="Taskbar-Docked Bar mode showing controls, 1.0x speed badge, and history fly-up arrow">
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <div class="tabs-shell">
+            <div class="tablist" role="tablist" aria-label="Settings screenshots">
+              <button type="button" class="tab-btn" role="tab" id="tab-audio" aria-controls="panel-audio" aria-selected="true" tabindex="0">Audio Settings</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-widget" aria-controls="panel-widget" aria-selected="false" tabindex="-1">Widget Settings</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-hotkeys" aria-controls="panel-hotkeys" aria-selected="false" tabindex="-1">Hotkeys Settings</button>
+            </div>
+
+            <div id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" tabindex="0">
+              <p class="tabpanel-caption">Pick Edge Neural or Offline voice engine, browse 318+ voices, select your exact speaker or Bluetooth headphone, tune live speed &amp; volume, and toggle multilingual auto-detection.</p>
+              <button type="button" class="tabpanel-img-btn" data-zoom-src="assets/settings_audio.png" data-zoom-alt="Audio Settings screenshot" data-zoom-title="Settings — Audio Tab">
+                <img src="assets/settings_audio.png" alt="Audio Settings tab with Voice, Output Device, Speed, Volume, and Auto-detect language controls">
+              </button>
+            </div>
+
+            <div id="panel-widget" role="tabpanel" aria-labelledby="tab-widget" tabindex="0" hidden="until-found">
+              <p class="tabpanel-caption">Switch between Floating Pill and Taskbar-Docked mode, mirror across all monitors, tune Hover &amp; Idle opacity, enable Auto-Speak, and toggle Task Manager Startup.</p>
+              <button type="button" class="tabpanel-img-btn" data-zoom-src="assets/settings_widget.png" data-zoom-alt="Widget Settings screenshot" data-zoom-title="Settings — Widget Tab">
+                <img src="assets/settings_widget.png" alt="Widget Settings tab with mode, opacity sliders, fullscreen auto-hide, media keys, and startup toggles">
+              </button>
+            </div>
+
+            <div id="panel-hotkeys" role="tabpanel" aria-labelledby="tab-hotkeys" tabindex="0" hidden="until-found">
+              <p class="tabpanel-caption">Click any shortcut button and press any single key or combination to bind all 10 global hotkeys live—no Ctrl or Shift requirement.</p>
+              <button type="button" class="tabpanel-img-btn" data-zoom-src="assets/settings_hotkeys.png" data-zoom-alt="Hotkeys Settings screenshot" data-zoom-title="Settings — Hotkeys Tab">
+                <img src="assets/settings_hotkeys.png" alt="Hotkeys Settings tab listing all 10 rebindable global shortcuts">
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built for daily AI coding and hands-free listening</h2>
+          <p>Every feature solves real friction: mixed-language replies, Bluetooth headset swaps, long answers, and noisy markdown formatting.</p>
+        </div>
+
+        <div class="features-bento">
+          <article class="feature-item feature-wide">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            </div>
+            <h3>Mixed-Language &amp; Bangla + English TTS</h3>
+            <p>Automatically splits mixed-language selections into per-script segments (including Bangla dari punctuation <code>।</code>) so English and Bangla phrases in the same paragraph are each spoken by their own native neural voice. Also auto-detects Hindi, Arabic, Japanese, Korean, Chinese, and Cyrillic.</p>
+          </article>
+
+          <article class="feature-item feature-wide">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </div>
+            <h3>Antigravity Stop Hook &amp; Queued Auto-Speak</h3>
+            <p>Captures finished Antigravity replies in under 150ms, strips code blocks, markdown symbols, and raw URLs for natural speech, and queues back-to-back replies cleanly when Auto-Speak is ON so nothing cuts off mid-sentence.</p>
+          </article>
+
+          <article class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            </div>
+            <h3>Live Headphone Switching</h3>
+            <p>Follows Windows default audio device changes automatically when you connect Bluetooth headphones, or lets you lock a specific speaker in Settings.</p>
+          </article>
+
+          <article class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </div>
+            <h3>Live Speed, Volume &amp; Scrubbing</h3>
+            <p>Change speed (1.0x–2.0x) and volume (0–100%) mid-sentence without restarting. Hover the 2px bottom progress bar to scrub anywhere.</p>
+          </article>
+
+          <article class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <h3>Save as MP3 &amp; Offline Mode</h3>
+            <p>Right-click the widget or system tray icon to export any reply or mixed-language selection as an MP3, with automatic offline Windows SAPI5 fallback.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tutorials -->
+    <section class="section" id="tutorials">
+      <div class="container">
+        <div class="section-head">
+          <h2>Step-by-step tutorials</h2>
+          <p>Go from download to hands-free neural speech in about one minute.</p>
+        </div>
+
+        <div class="tutorials-list">
+          <article class="tutorial-card">
+            <span class="tutorial-step-num">Tutorial 1</span>
+            <h3>Portable Windows Quick Start (No Python Needed)</h3>
+            <ol>
+              <li>Download <a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">MadTTSWidget-Windows.zip</a> from the latest GitHub Release.</li>
+              <li>Extract the archive to a folder you want to keep, such as <code>C:\Apps\MadTTSWidget\</code>.</li>
+              <li>Double-click <code>MadTTSWidget.exe</code> to launch silently in the system tray and on your screen.</li>
+            </ol>
+            <div class="callout-note">
+              <strong>Windows SmartScreen Note:</strong> Because this is a free, unsigned open-source app, Windows Defender SmartScreen may show <em>&ldquo;Windows protected your PC&rdquo;</em> on first launch. Click <strong>More info &rarr; Run anyway</strong>.
+            </div>
+          </article>
+
+          <article class="tutorial-card">
+            <span class="tutorial-step-num">Tutorial 2</span>
+            <h3>Connect Antigravity Auto-Speak &amp; Start Menu</h3>
+            <ol>
+              <li>Inside your extracted folder, double-click <code>Connect-Antigravity-Hook.bat</code>.</li>
+              <li>It safely merges the <code>mad-tts-stop</code> hook into <code>%USERPROFILE%\.gemini\config\hooks.json</code> and creates a Windows Start Menu shortcut so <strong>Mad TTS Widget</strong> appears in Windows Search.</li>
+              <li>Right-click the widget (or open <strong>Settings &rarr; Widget</strong>) and turn <strong>Auto-Speak New Replies</strong> ON.</li>
+            </ol>
+          </article>
+
+          <article class="tutorial-card">
+            <span class="tutorial-step-num">Tutorial 3</span>
+            <h3>Read Mixed Bangla + English Text</h3>
+            <ol>
+              <li>Open <strong>Settings &rarr; Audio</strong> and make sure <strong>Auto-detect language voice</strong> is turned ON.</li>
+              <li>Highlight any Bangla, English, or mixed Bangla + English text in your browser, PDF, or editor.</li>
+              <li>Press your <strong>Read Highlighted Text</strong> hotkey (or double-press your keyboard&rsquo;s <strong>Play/Pause</strong> media key). Mad TTS Widget copies, speaks each language segment with its native voice, and restores your clipboard.</li>
+            </ol>
+          </article>
+
+          <article class="tutorial-card">
+            <span class="tutorial-step-num">Tutorial 4</span>
+            <h3>Taskbar-Docked Mode &amp; Multi-Monitor Tip</h3>
+            <ol>
+              <li>Open <strong>Settings &rarr; Widget</strong> and enable <strong>Taskbar-Docked Mode</strong> (and optionally <strong>Show on all monitors</strong>).</li>
+              <li>Use the built-in speed pills (<code>1.0x</code>–<code>2.0x</code>) and the <code>^</code> arrow to jump between your last 3 replies.</li>
+            </ol>
+            <div class="callout-warn">
+              <strong>Known Limitation (Secondary Monitors):</strong> Windows 11 removed native taskbar DeskBands, so Taskbar-Docked mode uses an always-on-top overlay. It works reliably most of the time, though clicking a secondary monitor&rsquo;s taskbar can occasionally hide the bar there. Click anywhere on the widget on your <strong>primary monitor</strong> and it reappears across all screens.
+            </div>
+          </article>
+
+          <article class="tutorial-card tutorial-full">
+            <span class="tutorial-step-num">Tutorial 5</span>
+            <h3>Run from Source (For Developers &amp; Tinkerers)</h3>
+            <p>Requires Python 3.10+ on <code>PATH</code>. Running <code>setup.bat</code> sets up an isolated <code>.venv</code>, installs dependencies, compiles <code>MadTTSWidget.exe</code> with the Windows <code>.NET</code> compiler, adds Start Menu Search integration, and wires the Antigravity hook.</p>
+            <div class="code-block">
+              <pre id="cloneCmd">git clone https://github.com/DrMad14/mad-tts-widget.git
+cd mad-tts-widget
+setup.bat</pre>
+              <button type="button" class="copy-btn" data-copy-target="cloneCmd">Copy</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hotkeys & Media Keys -->
+    <section class="section" id="hotkeys">
+      <div class="container">
+        <div class="section-head">
+          <h2>All 10 rebindable hotkeys &amp; hardware media keys</h2>
+          <p>Bind any single key (such as <kbd>F9</kbd>, <kbd>Pause</kbd>, or <kbd>`</kbd>) or any multi-key combo in <strong>Settings &rarr; Hotkeys</strong>—no <kbd>Ctrl</kbd> or <kbd>Shift</kbd> requirement.</p>
+        </div>
+
+        <div class="tables-stack">
+          <div class="table-card">
+            <div class="table-card-head">
+              <h3>Hardware Keyboard Media Keys (Context-Aware)</h3>
+              <p>Automatically active only when Mad TTS Widget is speaking/paused OR when Antigravity is the foreground window. Otherwise, Spotify, YouTube, and other players work normally.</p>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Media Key</th>
+                    <th scope="col">Single Tap</th>
+                    <th scope="col">Press &amp; Hold / Double-Press</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Play / Pause</strong></td>
+                    <td>Play Latest reply (if idle) or Pause / Resume</td>
+                    <td><strong>Double-press:</strong> Read highlighted text (restores clipboard), or restart Latest if nothing is selected</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Stop</strong></td>
+                    <td>Stop playback immediately</td>
+                    <td>&mdash;</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Next</strong></td>
+                    <td>Skip forward 1 sentence</td>
+                    <td><strong>Press &amp; hold (~0.45s):</strong> Switch to the next (newer) Antigravity reply</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Prev</strong></td>
+                    <td>Skip back 1 sentence</td>
+                    <td><strong>Press &amp; hold (~0.45s):</strong> Switch to the previous (older) Antigravity reply</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-card-head">
+              <h3>10 Global Hotkeys (Settings &rarr; Hotkeys)</h3>
+              <p>Every action below can be bound, changed, or cleared live inside the app.</p>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Action</th>
+                    <th scope="col">Default</th>
+                    <th scope="col">What It Does</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Play Latest Reply</strong></td>
+                    <td><kbd>Ctrl+Shift+L</kbd></td>
+                    <td>Speak the most recent Antigravity reply</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Play / Pause Toggle</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Toggle play/pause (or play Latest if idle)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Play Clipboard</strong></td>
+                    <td><kbd>Ctrl+Shift+C</kbd></td>
+                    <td>Clean and read Windows clipboard text aloud</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Read Highlighted Text</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Copy and read highlighted text without losing your clipboard</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Stop Playback</strong></td>
+                    <td><kbd>Ctrl+Shift+X</kbd></td>
+                    <td>Stop playback immediately and clear the reply queue</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Skip Forward 1 Sentence</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Jump ahead one sentence (also works via mouse wheel up over the widget)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Skip Back 1 Sentence</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Replay the previous sentence (also works via mouse wheel down over the widget)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Previous (Older) Reply</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Step back to an older Antigravity reply</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Next (Newer) Reply</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Step forward to a newer Antigravity reply</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Toggle Auto-Speak Replies</strong></td>
+                    <td><em>Not set</em></td>
+                    <td>Turn Auto-Speak ON or OFF with a toast confirmation</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <h2>Frequently asked questions</h2>
+          <p>Quick answers about installation, languages, audio routing, and licensing.</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" name="faq" open>
+            <summary>Do I need Python or any coding tools to run Mad TTS Widget?</summary>
+            <div class="faq-body">
+              <p>No. Download the portable <code>MadTTSWidget-Windows.zip</code> package, extract it, and double-click <code>MadTTSWidget.exe</code>. All neural TTS libraries and runtime dependencies are bundled inside.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>What happens when I select mixed Bangla and English text?</summary>
+            <div class="faq-body">
+              <p>With <strong>Auto-detect language voice</strong> enabled in <strong>Settings &rarr; Audio</strong>, Mad TTS Widget splits the text at script boundaries (including Bangla dari <code>।</code>) and speaks each segment using its matching neural voice—for example, <code>bn-BD-PradeepNeural</code> for Bangla and <code>en-US-AndrewNeural</code> for English.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Why didn&rsquo;t other apps switch to my Bluetooth headphones, and how does Mad TTS handle it?</summary>
+            <div class="faq-body">
+              <p>Many desktop apps cache the Windows audio device that was active at launch. Mad TTS Widget listens to live Windows audio output changes so switching to Bluetooth headphones works automatically, and also provides an <strong>Output</strong> dropdown in <strong>Settings &rarr; Audio</strong> to pin a specific headset or speaker.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Will it hijack my keyboard media keys when I&rsquo;m watching YouTube or listening to Spotify?</summary>
+            <div class="faq-body">
+              <p>No. Mad TTS Widget only intercepts media keys when it is actively playing or paused, or when Antigravity is the focused foreground window. In all other apps, your media keys behave normally (and you can disable the feature anytime in <strong>Settings &rarr; Widget</strong>).</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>How do I contact support or request a commercial license?</summary>
+            <div class="faq-body">
+              <p>Mad TTS Widget is free and open source under GNU GPLv3. For bug reports, feature requests, support questions, or commercial licensing inquiries, open a ticket on <a href="https://github.com/DrMad14/mad-tts-widget/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top">
+            <img src="assets/icon.png" alt="Mad TTS Widget logo" width="28" height="28">
+            <span>Mad TTS Widget</span>
+          </a>
+          <p>Lightweight dark-mode neural Text-to-Speech for Windows 10/11 and Antigravity. Free and open source under GNU GPLv3.</p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Downloads &amp; Docs</h3>
+          <ul>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">Portable Windows ZIP (v1.2.0)</a></li>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget/releases" target="_blank" rel="noopener">All GitHub Releases</a></li>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="llms.txt">llms.txt (AI Index)</a></li>
+            <li><a href="llms-full.txt">llms-full.txt (Full Markdown)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Support &amp; Licensing</h3>
+          <ul>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget/issues" target="_blank" rel="noopener">Contact &amp; Support (GitHub Issues)</a></li>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget/issues/new" target="_blank" rel="noopener">Commercial License Inquiry</a></li>
+            <li><a href="https://github.com/DrMad14/mad-tts-widget/blob/main/LICENSE" target="_blank" rel="noopener">GNU GPLv3 License</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 DrMad14 · Mad TTS Widget</span>
+        <span>Built for Windows 10/11 &amp; Antigravity</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Native Screenshot Lightbox Dialog -->
+  <dialog id="screenshotLightbox" class="lightbox" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="lightbox-head">
+      <h2 id="lightboxTitle" class="lightbox-title">Screenshot</h2>
+      <form method="dialog">
+        <button type="submit" class="lightbox-close">Close</button>
+      </form>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightboxImage" src="assets/settings_audio.png" alt="">
+    </div>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>

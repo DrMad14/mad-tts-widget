@@ -1,0 +1,109 @@
+# Mad TTS Widget (v1.2.0) — Complete Reference
+
+Mad TTS Widget is a free, open-source (GNU GPLv3), dark-mode Windows 10 and Windows 11 desktop Text-to-Speech (TTS) widget built with PySide6 and Microsoft Edge Neural Voices (`edge-tts`), featuring automatic offline fallback (`pyttsx3`), an Antigravity `Stop` hook, mixed-language TTS segmentation, live audio output switching, and hardware keyboard media key support.
+
+- **Launch Website:** https://drmad14.github.io/mad-tts-widget/
+- **Direct Portable Windows Download (No Python Required):** https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip
+- **GitHub Repository:** https://github.com/DrMad14/mad-tts-widget
+- **Support & Commercial Licensing Contact:** https://github.com/DrMad14/mad-tts-widget/issues
+
+---
+
+## Key Features
+
+1. **Two Compact Modes (Switch Anytime):**
+   - **Floating Pill (~152x42px):** Play/Pause (double-click plays Latest fresh), Stop, Clipboard. Drag anywhere and lock position per monitor.
+   - **Taskbar-Docked Bar (36px tall):** Sits on top of the Windows 11 taskbar (mirrored across all monitors or primary monitor) with Play/Pause, Stop, Clipboard, Live Speed (`1.0x`–`2.0x`), and Fly-up Last 3 Replies (`^`).
+2. **Antigravity Stop Hook & Queued Auto-Speak:**
+   - Captures and cleans assistant replies (strips code blocks, markdown, and raw URLs) in under 150ms.
+   - When Auto-Speak is enabled, back-to-back replies queue cleanly and play in order without cutting off active playback.
+3. **Mixed-Language / Multilingual TTS (Bangla + English & More):**
+   - Automatically splits mixed-language text into per-script segments (including Bangla dari `।`) so each language in a single selection is spoken by its matching neural voice (for example, English `en-US-AndrewNeural` + Bangla `bn-BD-PradeepNeural` or `bn-BD-NabanitaNeural`).
+   - Also supports Hindi, Arabic, Japanese, Korean, Chinese, and Cyrillic, plus a **Load All 300+** browser for **318+** Microsoft neural voices.
+4. **Live Speed, Volume & Audio Output Device Switching:**
+   - Adjust playback speed (`1.0x`–`2.0x`), volume (`0–100%`), or output device mid-sentence.
+   - Automatically follows Windows default audio device changes (e.g., connecting Bluetooth headphones) or lets you pin a specific output device in **Settings → Audio**.
+5. **Interactive Bottom Scrub Bar & Mouse Wheel Skip:**
+   - 2px progress line along the bottom edge expands to 5px on hover for click/drag seeking.
+   - Scroll the mouse wheel up/down over the widget to skip forward or back 1 sentence.
+6. **Save Audio as MP3 & Offline Fallback:**
+   - Right-click the widget or system tray icon → **Save Audio as MP3…** to export clean neural audio (including mixed-language text).
+   - Automatically falls back to Windows SAPI5 (`pyttsx3`) if offline.
+
+---
+
+## Tutorials
+
+### 1. Portable Windows Quick Start (No Python Needed)
+1. Download `MadTTSWidget-Windows.zip` from https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip
+2. Extract the folder anywhere (for example, `C:\Apps\MadTTSWidget\`).
+3. Double-click `MadTTSWidget.exe` to launch silently in the system tray and on your screen.
+4. *(SmartScreen note)* Because the binary is unsigned open-source software, Windows Defender SmartScreen may display *"Windows protected your PC"* on first launch. Click **More info → Run anyway**.
+
+### 2. Connect Antigravity Auto-Speak Hook & Windows Start Menu
+1. Inside the extracted folder, double-click `Connect-Antigravity-Hook.bat`.
+2. It safely merges the `mad-tts-stop` hook into `%USERPROFILE%\.gemini\config\hooks.json` and adds **Mad TTS Widget** to your Windows Start Menu and Windows Search index.
+3. Toggle **Auto-Speak New Replies** ON from the widget right-click menu, tray icon, or **Settings → Widget**.
+
+### 3. Multilingual & Mixed-Language Reading (e.g., Bangla + English)
+1. Open **Settings → Audio** and enable **Auto-detect language voice**.
+2. Highlight any Bangla, English, or mixed Bangla+English text and trigger **Read Highlighted Text** (or double-press your keyboard's **Play/Pause** media key).
+3. Mad TTS Widget automatically splits the text at script boundaries and speaks each segment with the appropriate neural voice.
+
+### 4. Taskbar-Docked Mode & Secondary Monitor Note
+- Switch between **Floating Pill** and **Taskbar-Docked Bar** anytime in **Settings → Widget** or via right-click.
+- **Known Limitation:** Windows 11 removed native DeskBands, so Taskbar-Docked mode uses an always-on-top overlay. It works reliably on the primary monitor; on secondary monitors, clicking the secondary taskbar may occasionally hide the docked bar there. Click anywhere on the widget on your **primary monitor** to bring it back across all screens.
+
+### 5. Run from Source (Developers)
+1. Ensure Python 3.10+ is installed and on `PATH`.
+2. Clone `https://github.com/DrMad14/mad-tts-widget.git` and run `setup.bat`.
+3. `setup.bat` creates `.venv`, installs `PySide6`, `edge-tts`, `pyttsx3`, and `pynput`, generates `mad_tts.ico`, compiles `MadTTSWidget.exe` via `.NET csc.exe`, creates the Start Menu shortcut, and connects the Antigravity hook.
+
+---
+
+## All 10 Rebindable Global Hotkeys (Settings → Hotkeys)
+
+Click any shortcut button in **Settings → Hotkeys** and press **any single key** (such as `F9`, `Pause`, or `` ` ``) or **any key combination** (`Ctrl`, `Alt`, `Shift`, `Win` + key) to bind it live. Modifier keys are not required.
+
+| Action | Default | Description |
+| :--- | :--- | :--- |
+| Play Latest Reply | `Ctrl+Shift+L` | Speak the most recent Antigravity reply |
+| Play / Pause Toggle | Not set | Toggle play/pause (or play Latest if idle) |
+| Play Clipboard | `Ctrl+Shift+C` | Clean and read Windows clipboard text |
+| Read Highlighted Text | Not set | Copy and read highlighted text without losing your clipboard |
+| Stop Playback | `Ctrl+Shift+X` | Stop playback and clear the reply queue |
+| Skip Forward 1 Sentence | Not set | Jump ahead one sentence |
+| Skip Back 1 Sentence | Not set | Replay the previous sentence |
+| Previous (Older) Reply | Not set | Step back to an older Antigravity reply |
+| Next (Newer) Reply | Not set | Step forward to a newer Antigravity reply |
+| Toggle Auto-Speak Replies | Not set | Turn Auto-Speak ON/OFF with a toast notification |
+
+---
+
+## Hardware Keyboard Media Keys (Context-Aware)
+
+Active only when Mad TTS Widget is playing/paused OR Antigravity is the foreground window. Otherwise, media keys pass through normally to Spotify, YouTube, or other media players. Toggleable in **Settings → Widget**.
+
+- **Play / Pause:** Single tap plays Latest (if idle) or pauses/resumes; **double-press** reads currently highlighted text (restoring clipboard).
+- **Stop:** Stops playback immediately.
+- **Next:** Tap to skip forward 1 sentence; **press & hold (~0.45s)** to switch to the next (newer) Antigravity reply.
+- **Prev:** Tap to skip back 1 sentence; **press & hold (~0.45s)** to switch to the previous (older) Antigravity reply.
+
+---
+
+## Frequently Asked Questions
+
+**Does Mad TTS Widget require Python or technical setup?**
+No. Download `MadTTSWidget-Windows.zip`, extract it, and double-click `MadTTSWidget.exe`. Everything is bundled.
+
+**How does it handle mixed Bangla and English text?**
+When Auto-detect language voice is enabled, Mad TTS Widget splits mixed-script text into segments (including Bangla dari `।`) and routes each segment to a matching neural voice, such as `bn-BD-PradeepNeural` and `en-US-AndrewNeural`.
+
+**Why didn't audio switch to my Bluetooth headphones automatically in other apps, and how does Mad TTS fix it?**
+Mad TTS Widget monitors Windows audio device changes via `QMediaDevices` and refreshes the active output before playback, or lets you pick a specific speaker/headphone in **Settings → Audio → Output**.
+
+**Will it hijack my keyboard media keys when I'm watching YouTube or listening to Spotify?**
+No. Media keys are only intercepted when Mad TTS Widget is actively speaking/paused or when Antigravity is in the foreground.
+
+**How do I report bugs or ask about commercial licensing?**
+Open an issue on GitHub at https://github.com/DrMad14/mad-tts-widget/issues.
