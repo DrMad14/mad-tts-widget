@@ -14,6 +14,12 @@
 </p>
 
 <p align="center">
+  <a href="https://drmad14.github.io/mad-tts-widget/#launch-video">
+    <img src="docs/assets/launch-poster.jpg" width="760" alt="Watch the Mad TTS Widget 60fps Launch Film" />
+  </a>
+</p>
+
+<p align="center">
   <img src="assets/pill.png" alt="Floating Pill" />&nbsp;&nbsp;&nbsp;
   <img src="assets/docked.png" alt="Taskbar-Docked Bar" />
 </p>

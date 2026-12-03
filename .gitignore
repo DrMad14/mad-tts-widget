@@ -3,6 +3,8 @@ __pycache__/
 *.pyc
 data/
 exports/
+launch-video/
+launch-video-v2/
 voice_samples/
 app.log*
 config.json

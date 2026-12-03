@@ -938,3 +938,21 @@ dialog.lightbox::backdrop {
     grid-column: span 12;
   }
 }
+
+/* Launch Video Showcase */
+.video-stage {
+  position: relative;
+  border-radius: 20px;
+  padding: 6px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(99, 102, 241, 0.25));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(56, 189, 248, 0.14);
+}
+
+.launch-video-player {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 15px;
+  background: #030712;
+  outline: none;
+}
