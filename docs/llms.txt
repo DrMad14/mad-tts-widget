@@ -1,6 +1,10 @@
 # Mad TTS Widget
 
-> Free TTS software for Windows 10 and Windows 11: a lightweight, dark-mode Floating Pill and Taskbar-Docked Antigravity TTS widget with 318+ neural voices, Bangla TTS mixed-language auto-switching, live audio device switching, hardware media key controls, and automatic offline TTS fallback (`pyttsx3`).
+> **Google Antigravity Text-to-Speech (TTS) & Read-Aloud Widget for Windows 10/11:** Google Antigravity does not ship a built-in Listen button, so Mad TTS Widget was built specifically for Google Antigravity (`~/.gemini/config/hooks.json` `Stop` hook) to let Windows users hear Antigravity replies aloud in ~1 second—with 318+ free Microsoft neural voices, zero API key or rate limits, mixed Bangla + English switching, universal highlighted/clipboard reading, and automatic offline TTS fallback (`pyttsx3`).
+
+- **Official Website & Tutorials:** https://drmad14.github.io/mad-tts-widget/
+- **GitHub Repository:** https://github.com/DrMad14/mad-tts-widget
+- **Direct Portable Windows ZIP:** https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip
 
 ## Downloads & Source
 

@@ -6,8 +6,8 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="google-site-verification" content="Uzu5Lot7psGokw64pKcLjD4xmsKA_Tag88xNJeFEBXA">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https:; media-src 'self' https:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; base-uri 'self'; form-action 'self';">
-  <title>Mad TTS Widget — Free TTS Software for Windows 11 &amp; Antigravity TTS</title>
-  <meta name="description" content="Free TTS software for Windows 10 and Windows 11: dark-mode floating pill and taskbar-docked Antigravity TTS widget with 318+ Microsoft neural voices, Bangla TTS + English mixed-script switching, live headphone switching, and offline TTS fallback.">
+  <title>Mad TTS Widget — Google Antigravity Text-to-Speech (TTS) &amp; Free Windows Read-Aloud App</title>
+  <meta name="description" content="Built specifically for Google Antigravity on Windows 10 and Windows 11: a free, open-source floating Listen &amp; Read-Aloud Text-to-Speech (TTS) widget wired via Antigravity's native Stop hook. Hear Antigravity replies aloud with 318+ neural voices, mixed Bangla + English switching, universal clipboard reading, and zero API rate limits.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://drmad14.github.io/mad-tts-widget/">
   <link rel="icon" type="image/png" href="assets/icon.png">
@@ -16,8 +16,8 @@
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Mad TTS Widget">
-  <meta property="og:title" content="Mad TTS Widget — Neural TTS for Windows 11 &amp; Antigravity">
-  <meta property="og:description" content="Free portable Windows 10/11 neural TTS floating pill &amp; taskbar bar. Reads Antigravity replies, clipboard, and mixed Bangla/English text with 318+ voices.">
+  <meta property="og:title" content="Mad TTS Widget — Google Antigravity Text-to-Speech (TTS) &amp; Voice Widget">
+  <meta property="og:description" content="Built specifically for Google Antigravity on Windows 10/11: hear Antigravity replies, highlighted text, and clipboard aloud with 318+ free neural voices, Bangla + English switching, and zero API key or rate limits.">
   <meta property="og:url" content="https://drmad14.github.io/mad-tts-widget/">
   <meta property="og:image" content="https://drmad14.github.io/mad-tts-widget/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -26,8 +26,8 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Mad TTS Widget — Neural TTS for Windows 11 &amp; Antigravity">
-  <meta name="twitter:description" content="Dark-mode floating pill &amp; taskbar TTS bar with 318+ voices, Bangla + English auto-switching, live audio output switching, and hardware media keys.">
+  <meta name="twitter:title" content="Mad TTS Widget — Google Antigravity Text-to-Speech (TTS) &amp; Voice Widget">
+  <meta name="twitter:description" content="Free Windows 10/11 read-aloud floating pill &amp; taskbar bar built specifically for Google Antigravity. 318+ neural voices, Bangla + English auto-switching, live headphone switching, and offline fallback.">
   <meta name="twitter:image" content="https://drmad14.github.io/mad-tts-widget/assets/og-image.png">
 
   <!-- Fonts -->
@@ -58,6 +58,12 @@
       {
         "@type": "SoftwareApplication",
         "name": "Mad TTS Widget",
+        "alternateName": [
+          "Antigravity TTS",
+          "Google Antigravity Text-to-Speech Widget",
+          "Google Antigravity Read Aloud Widget",
+          "Antigravity Voice Widget"
+        ],
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "UtilitiesApplication",
         "softwareVersion": "1.2.0",
@@ -73,7 +79,16 @@
           "https://drmad14.github.io/mad-tts-widget/assets/settings_widget.png",
           "https://drmad14.github.io/mad-tts-widget/assets/settings_hotkeys.png"
         ],
-        "description": "Free TTS software for Windows 10 and Windows 11: a dark-mode floating pill and taskbar-docked Antigravity TTS widget with 318+ neural voices, Bangla TTS mixed-language auto-switching, live audio output switching, and automatic offline TTS fallback.",
+        "keywords": "Google Antigravity TTS, Antigravity text to speech, Antigravity voice, listen to Antigravity replies, read Antigravity answers aloud, Gemini Listen button for Antigravity, Windows 11 read aloud widget, Bangla TTS",
+        "featureList": [
+          "Native Google Antigravity Stop hook integration (<150ms)",
+          "Rolling 10-reply history and queued Auto-Speak",
+          "318+ free Microsoft Edge neural voices with zero API key or rate limits",
+          "Universal highlighted text and Windows clipboard read-aloud",
+          "Automatic Bangla + English mixed-script neural voice switching",
+          "Automatic offline Windows SAPI5 fallback"
+        ],
+        "description": "Free, open-source text-to-speech (TTS) and read-aloud widget built specifically for Google Antigravity on Windows 10 and Windows 11. Gives Antigravity a Gemini-style Listen bar via its native Stop hook, plus universal highlighted and clipboard reading with 318+ neural voices, mixed Bangla + English switching, and offline fallback.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -119,6 +134,30 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is there a skill, plugin, or app that lets me hear Google Antigravity's answers out loud like Gemini?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Google Antigravity does not include a built-in Listen button in its chat UI, so Mad TTS Widget was built specifically for Google Antigravity on Windows 10 and Windows 11. It connects to Antigravity's native Stop hook in ~/.gemini/config/hooks.json, captures and cleans every reply in under 150ms, and lets you click Play, press a global hotkey, or enable Auto-Speak to hear answers aloud immediately."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why use Mad TTS Widget instead of Gemini API TTS to listen to Antigravity replies?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Gemini API TTS enforces tight free-tier rate limits (around 3 RPM and ~10-15 requests per day) and adds 2 to 15 seconds of generation latency. Mad TTS Widget uses 318+ free Microsoft Edge neural voices with zero API key and zero daily caps, starts speaking in roughly 1 second, and automatically falls back to offline Windows SAPI5 voices if your internet drops."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I listen to older Antigravity replies or web articles without manually copying every turn?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The native Stop hook maintains a rolling history of your last 10 Antigravity replies so you can switch between older and newer answers right from the widget or keyboard media keys, while the Clipboard and Read Highlighted Text actions let you listen to any web article, PDF, or earlier message from anywhere on Windows."
+            }
+          },
           {
             "@type": "Question",
             "name": "Do I need Python installed to use Mad TTS Widget?",
@@ -185,6 +224,7 @@
       <nav class="site-nav" aria-label="Primary">
         <a href="#screenshots">Screenshots</a>
         <a href="#features">Features</a>
+        <a href="#antigravity-tts">Antigravity</a>
         <a href="#tutorials">Tutorials</a>
         <a href="#hotkeys">Hotkeys</a>
         <a href="#faq">FAQ</a>
@@ -210,9 +250,9 @@
               v1.2.0 · Portable Windows Build
             </a>
           </div>
-          <h1>Neural Text-to-Speech built for Windows 11 and Antigravity.</h1>
+          <h1>Free Read-Aloud &amp; Text-to-Speech Widget Built Specifically for Google Antigravity.</h1>
           <p class="hero-lead">
-            Mad TTS Widget is free TTS software for Windows 10 and Windows 11—a dark-mode Floating Pill and Taskbar-Docked Antigravity TTS bar that reads your latest AI replies, highlighted text, or clipboard aloud with 318+ Microsoft neural voices, automatic Bangla TTS + English mixed-script switching, and instant offline TTS fallback.
+            Want to hear Google Antigravity&rsquo;s answers out loud like Gemini&rsquo;s Listen button? Mad TTS Widget is a free, open-source Windows 10/11 Floating Pill and Taskbar-Docked voice bar wired into Antigravity&rsquo;s native <code>Stop</code> hook&mdash;reading replies, highlighted text, or your clipboard aloud with 318+ unlimited neural voices, Bangla + English auto-switching, and instant offline fallback.
           </p>
           <div class="hero-cta">
             <a class="btn btn-primary" href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">
@@ -396,6 +436,55 @@
             <h3>Save as MP3 &amp; Offline Mode</h3>
             <p>Right-click the widget or system tray icon to export any reply or mixed-language selection as an MP3, with automatic offline Windows SAPI5 fallback.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built Specifically for Google Antigravity -->
+    <section class="section" id="antigravity-tts">
+      <div class="container">
+        <div class="section-head">
+          <h2>Built specifically for Google Antigravity</h2>
+          <p>Google Antigravity does not ship a built-in Listen or Read Aloud button in its chat UI. Mad TTS Widget was engineered specifically for Antigravity on Windows 10/11—wiring its native <code>Stop</code> hook (<code>~/.gemini/config/hooks.json</code>) to give you an instant, zero-quota voice bar with a 10-reply history queue, plus universal clipboard and highlighted-text reading.</p>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-head">
+            <h3>How Mad TTS Widget compares to other ways to hear Antigravity replies</h3>
+            <p>Why a dedicated Google Antigravity read-aloud widget beats API-limited CLI scripts and generic clipboard readers.</p>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Option</th>
+                  <th scope="col">Antigravity Integration</th>
+                  <th scope="col">Cost &amp; Rate Limits</th>
+                  <th scope="col">Speed &amp; Universal Use</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Mad TTS Widget</strong><br><em>(Built for Google Antigravity)</em></td>
+                  <td>Native <code>Stop</code> hook (<code>&lt;150ms</code>), rolling 10-reply history, queued Auto-Speak, and Antigravity-aware media keys</td>
+                  <td><strong>100% Free &amp; Unlimited</strong> (318+ Microsoft neural voices, no API key, automatic offline fallback)</td>
+                  <td>Starts in ~1s; also reads any highlighted text or Windows clipboard aloud</td>
+                </tr>
+                <tr>
+                  <td><strong>Gemini API TTS</strong><br><em>(<code>gemini-api tts</code>)</em></td>
+                  <td>Manual extra agent turn or custom script; no persistent floating pill or taskbar bar</td>
+                  <td>Free tier has strict caps (~3 RPM, ~10&ndash;15 requests/day, <code>429 RESOURCE_EXHAUSTED</code>)</td>
+                  <td>2&ndash;15s generation wait per reply; not designed for arbitrary clipboard reading</td>
+                </tr>
+                <tr>
+                  <td><strong>Generic Clipboard Readers</strong><br><em>(CopySpeech, Kokoro, ClipTalk)</em></td>
+                  <td>No native Antigravity <code>Stop</code> hook, no reply history queue, no Antigravity markdown/code cleanup</td>
+                  <td>Free / open source (often requires Python or local model downloads)</td>
+                  <td>Requires manually copying every single Antigravity answer to listen</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -641,6 +730,27 @@ setup.bat</pre>
 
         <div class="faq-list">
           <details class="faq-item" name="faq" open>
+            <summary>Is there a skill, plugin, or app that lets me hear Google Antigravity&rsquo;s answers out loud like Gemini?</summary>
+            <div class="faq-body">
+              <p>Google Antigravity doesn&rsquo;t ship a built-in Listen button, so <strong>Mad TTS Widget</strong> was built specifically for Google Antigravity on Windows 10/11. It connects to Antigravity&rsquo;s native <code>Stop</code> hook (<code>~/.gemini/config/hooks.json</code>), cleans code blocks and markdown in under 150ms, and lets you click Play, press a hotkey, or turn on Auto-Speak to hear replies aloud right away.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Why use Mad TTS Widget instead of Gemini API TTS to listen to Antigravity replies?</summary>
+            <div class="faq-body">
+              <p>Gemini API TTS enforces tight free-tier caps (around 3 requests/minute and ~10&ndash;15 requests/day) and takes 2&ndash;15 seconds to generate each audio file. Mad TTS Widget gives you 318+ free Microsoft neural voices with <strong>zero API key and zero daily limits</strong>, starts speaking in ~1 second, and automatically falls back to offline Windows voices if you lose internet.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
+            <summary>Can I listen to older Antigravity replies or web articles without manually copying every turn?</summary>
+            <div class="faq-body">
+              <p>Yes. The native Antigravity hook saves a rolling history of your last 10 replies so you can step between older and newer answers from the widget or your keyboard&rsquo;s Next/Prev media keys—while the Clipboard and <strong>Read Highlighted Text</strong> actions let you listen to any article, PDF, or earlier message across Windows.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
             <summary>Do I need Python or any coding tools to run Mad TTS Widget?</summary>
             <div class="faq-body">
               <p>No. Download the portable <code>MadTTSWidget-Windows.zip</code> package, extract it, and double-click <code>MadTTSWidget.exe</code>. All neural TTS libraries and runtime dependencies are bundled inside.</p>

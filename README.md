@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  A lightweight, free, dark-mode Windows 10/11 <strong>Floating Pill</strong> &amp; <strong>Taskbar-Docked TTS Bar</strong> that reads your latest <strong>Antigravity</strong> replies, highlighted text, or Windows clipboard aloud using Microsoft neural voices (with automatic 100% offline fallback).
+  A free, open-source <strong>Google Antigravity text-to-speech (TTS) &amp; read-aloud widget</strong> for Windows 10/11—built specifically to give Antigravity a Gemini-style Listen bar via its native <code>Stop</code> hook, plus universal highlighted text and clipboard reading with 318+ unlimited Microsoft neural voices (and automatic 100% offline fallback).
 </p>
 
 <p align="center">
@@ -23,6 +23,18 @@
   <img src="assets/pill.png" alt="Floating Pill" />&nbsp;&nbsp;&nbsp;
   <img src="assets/docked.png" alt="Taskbar-Docked Bar" />
 </p>
+
+---
+
+## Why Built Specifically for Google Antigravity?
+
+Google Antigravity does not include a built-in **Listen / Read Aloud** button in its chat UI. **Mad TTS Widget** fills that gap natively on Windows 10/11 without API keys or daily rate limits:
+
+| Option | Antigravity Integration | Cost &amp; Rate Limits | Speed &amp; Universal Use |
+| :--- | :--- | :--- | :--- |
+| **Mad TTS Widget** *(Built for Google Antigravity)* | Native `Stop` hook (`<150ms`), 10-reply history queue, Auto-Speak, Antigravity-aware media keys | **100% Free &amp; Unlimited** (318+ neural voices, no API key, offline fallback) | Starts in ~1s; also reads highlighted text &amp; clipboard |
+| **Gemini API TTS** (`gemini-api tts`) | Extra agent turn or manual script; no persistent widget UI | Strict free-tier caps (~3 RPM, ~10–15 req/day) | 2–15s generation wait; not a general Windows reader |
+| **Generic Clipboard Readers** | No native Antigravity `Stop` hook or reply queue | Free / open source | Must manually copy every single reply |
 
 ---
 

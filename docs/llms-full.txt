@@ -1,11 +1,18 @@
 # Mad TTS Widget (v1.2.0) — Complete Reference
 
-Mad TTS Widget is free TTS software (GNU GPLv3) for Windows 10 and Windows 11: a dark-mode Floating Pill and Taskbar-Docked Antigravity TTS widget built with PySide6 and Microsoft Edge Neural Voices (`edge-tts`), featuring automatic offline TTS fallback (`pyttsx3`), Bangla TTS + English mixed-language segmentation, live audio output switching, and hardware keyboard media key support.
+**What is Mad TTS Widget?** Mad TTS Widget is a free, open-source (GNU GPLv3) **Google Antigravity text-to-speech (TTS), voice, and read-aloud widget** for Windows 10 and Windows 11. Because Google Antigravity does not include a built-in Gemini-style "Listen" button, Mad TTS Widget was built specifically for Google Antigravity using its native `Stop` hook (`~/.gemini/config/hooks.json`)—giving users an always-on-top Floating Pill and Taskbar-Docked bar with 318+ unlimited Microsoft Edge neural voices (`edge-tts`), zero API keys or rate limits, automatic offline Windows fallback (`pyttsx3`), Bangla + English mixed-language segmentation, live headphone switching, and universal highlighted/clipboard reading.
 
 - **Launch Website:** https://drmad14.github.io/mad-tts-widget/
 - **Direct Portable Windows Download (No Python Required):** https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip
 - **GitHub Repository:** https://github.com/DrMad14/mad-tts-widget
 - **Support & Commercial Licensing Contact:** https://github.com/DrMad14/mad-tts-widget/issues
+
+### Why Mad TTS Widget vs. Alternatives for Google Antigravity
+| Option | Antigravity Integration | Cost & Rate Limits | Speed & Universal Use |
+| :--- | :--- | :--- | :--- |
+| **Mad TTS Widget** (Built for Google Antigravity) | Native `Stop` hook (`<150ms`), 10-reply history, queued Auto-Speak | 100% free & unlimited (318+ neural voices, no API key, offline fallback) | Starts in ~1s; also reads any highlighted text or clipboard |
+| **Gemini API TTS** (`gemini-api tts`) | Manual extra turn or custom script; no persistent widget | Strict free-tier caps (~3 RPM, ~10–15 requests/day) | 2–15s generation wait; not a Windows reader |
+| **Generic Clipboard Readers** | No native Antigravity `Stop` hook or reply queue | Free / open source | Must manually copy every single reply |
 
 ---
 
