@@ -12,6 +12,8 @@
 
 - [Full Markdown Documentation (llms-full.txt)](https://drmad14.github.io/mad-tts-widget/llms-full.txt): Complete single-file reference covering installation, Antigravity hook setup, multilingual TTS, all 10 rebindable hotkeys, hardware media controls, known limitations, and FAQ.
 - [Launch Website](https://drmad14.github.io/mad-tts-widget/): Interactive screenshots, tutorials, and FAQ.
+- [Antigravity 1-Prompt Setup Blueprint (antigravity-setup.md)](https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md): Self-contained instructions for Google Antigravity to download, install, hook, and verify Mad TTS Widget automatically.
+- [Claude Code & OpenAI Codex Adapter Blueprint (claude-codex-adapter.md)](https://drmad14.github.io/mad-tts-widget/assets/claude-codex-adapter.md): Step-by-step instructions and localhost/history contract so Claude Code or OpenAI Codex can download/fork the widget and wire their own completion hooks.
 - [Quickstart Guide](https://github.com/DrMad14/mad-tts-widget/blob/main/QUICKSTART.md): Concise getting-started sheet bundled with the app.
 
 ## Support, Feedback & Licensing

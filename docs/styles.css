@@ -666,6 +666,79 @@ kbd {
   background: var(--surface-hover);
 }
 
+.hero-agent-tip {
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.hero-agent-tip a {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.tutorial-card-featured {
+  border-color: rgba(59, 130, 246, 0.42);
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.06) 0%, var(--surface) 100%);
+}
+
+.tutorial-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tutorial-badge-row .tutorial-step-num {
+  margin-bottom: 0;
+}
+
+.badge-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.prompt-block {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  max-width: 100%;
+}
+
+.prompt-block pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.prompt-actions .copy-btn {
+  position: static;
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
 /* Tables (Hotkeys & Media Keys) */
 .tables-stack {
   display: flex;

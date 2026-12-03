@@ -153,6 +153,14 @@
           },
           {
             "@type": "Question",
+            "name": "Can I use Mad TTS Widget with Claude Code or ChatGPT Codex?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. While Mad TTS Widget was built for Windows 10/11 and Google Antigravity, it is open source under GNU GPLv3 and exposes a simple local HTTP endpoint (POST http://127.0.0.1:18765/new-reply) plus data/history.json. You can copy our adapter prompt or download claude-codex-adapter.md and ask Claude Code or OpenAI Codex to download or fork the project and wire its own completion hook automatically."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "How do I report a bug or ask about commercial licensing?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -234,6 +242,9 @@
               GNU GPLv3 Open Source
             </li>
           </ul>
+          <p class="hero-agent-tip">
+            Using Antigravity, Claude Code, or Codex? <a href="#ai-installer">Copy the 1-prompt AI auto-installer &rarr;</a>
+          </p>
         </div>
 
         <div class="hero-stage">
@@ -398,6 +409,26 @@
         </div>
 
         <div class="tutorials-list">
+          <article class="tutorial-card tutorial-full tutorial-card-featured" id="ai-installer">
+            <div class="tutorial-badge-row">
+              <span class="tutorial-step-num">Fastest · 1-Prompt</span>
+              <span class="badge-tag">Google Antigravity Auto-Installer</span>
+            </div>
+            <h3>Let Antigravity Download, Install &amp; Connect Everything Automatically</h3>
+            <p>Copy this prompt and paste it directly into <strong>Google Antigravity</strong> (or download the full setup blueprint). Antigravity will download the portable Windows ZIP, extract it, wire the <code>mad-tts-stop</code> hook, add Start Menu Search integration, and launch Mad TTS Widget for you.</p>
+            <div class="prompt-block">
+              <pre id="antigravityPrompt">Install and connect Mad TTS Widget on my Windows PC automatically using https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md:
+1. Download https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip and extract it to %LOCALAPPDATA%\MadTTSWidget (making sure MadTTSWidget.exe is in that folder).
+2. Safely merge the "mad-tts-stop" Stop hook into %USERPROFILE%\.gemini\config\hooks.json pointing to "&lt;INSTALL_DIR&gt;\MadTTSWidget.exe" --stop-hook without overwriting existing hooks.
+3. Create a Windows Start Menu shortcut for "Mad TTS Widget" pointing to MadTTSWidget.exe.
+4. Launch MadTTSWidget.exe in the background and verify http://127.0.0.1:18765/new-reply and hooks.json are working.</pre>
+            </div>
+            <div class="prompt-actions">
+              <button type="button" class="btn btn-primary btn-sm copy-btn" data-copy-target="antigravityPrompt">Copy Antigravity Prompt</button>
+              <a class="btn btn-secondary btn-sm" href="assets/antigravity-setup.md" download="antigravity-setup.md">Download antigravity-setup.md</a>
+            </div>
+          </article>
+
           <article class="tutorial-card">
             <span class="tutorial-step-num">Tutorial 1</span>
             <h3>Portable Windows Quick Start (No Python Needed)</h3>
@@ -452,6 +483,26 @@
 cd mad-tts-widget
 setup.bat</pre>
               <button type="button" class="copy-btn" data-copy-target="cloneCmd">Copy</button>
+            </div>
+          </article>
+
+          <article class="tutorial-card tutorial-full" id="claude-codex-tutorial">
+            <div class="tutorial-badge-row">
+              <span class="tutorial-step-num">Tutorial 6</span>
+              <span class="badge-tag">Claude Code &amp; ChatGPT Codex (DIY Adapter)</span>
+            </div>
+            <h3>Use with Claude Code or ChatGPT Codex (Copy Prompt or Download <code>.md</code>)</h3>
+            <p>Mad TTS Widget was built for Windows 10/11 and Google Antigravity, so Claude Code and Codex aren&rsquo;t wired out of the box—but it&rsquo;s 100% open source (GNU GPLv3) and listens on a simple local HTTP endpoint (<code>POST http://127.0.0.1:18765/new-reply</code>) + <code>data/history.json</code>. Paste this prompt into <strong>Claude Code</strong> or <strong>OpenAI Codex CLI</strong> (or hand it the <code>.md</code> file) and let the agent download or fork the widget and wire itself up automatically.</p>
+            <div class="prompt-block">
+              <pre id="claudeCodexPrompt">Download or fork Mad TTS Widget (https://github.com/DrMad14/mad-tts-widget) and adapt it to work with you on my Windows PC using the blueprint at https://drmad14.github.io/mad-tts-widget/assets/claude-codex-adapter.md:
+1. Install Mad TTS Widget from https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip into %LOCALAPPDATA%\MadTTSWidget (or clone the repo and run setup.bat if modifying source).
+2. Create a lightweight hook/notify bridge script that extracts your latest assistant reply, strips markdown/code/URLs, updates data/latest_reply.txt and data/history.json (rolling last 10), and POSTs {"text": cleaned, "force": false} to http://127.0.0.1:18765/new-reply.
+3. Wire it into my active agent config (~/.claude/settings.json Stop hook for Claude Code, or ~/.codex/config.toml notify for OpenAI Codex) without overwriting existing settings.
+4. Launch MadTTSWidget.exe and verify the hook end-to-end.</pre>
+            </div>
+            <div class="prompt-actions">
+              <button type="button" class="btn btn-primary btn-sm copy-btn" data-copy-target="claudeCodexPrompt">Copy Claude / Codex Prompt</button>
+              <a class="btn btn-secondary btn-sm" href="assets/claude-codex-adapter.md" download="claude-codex-adapter.md">Download claude-codex-adapter.md</a>
             </div>
           </article>
         </div>
@@ -618,6 +669,13 @@ setup.bat</pre>
           </details>
 
           <details class="faq-item" name="faq">
+            <summary>Can I use Mad TTS Widget with Claude Code or ChatGPT Codex?</summary>
+            <div class="faq-body">
+              <p>Yes. It wasn&rsquo;t built specifically for them, but because Mad TTS Widget is open source and accepts replies via <code>POST http://127.0.0.1:18765/new-reply</code> and <code>data/history.json</code>, you can copy the prompt or download <a href="assets/claude-codex-adapter.md" download="claude-codex-adapter.md">claude-codex-adapter.md</a> in <a href="#claude-codex-tutorial">Tutorial 6</a> and let Claude Code or Codex install and adapt it automatically.</p>
+            </div>
+          </details>
+
+          <details class="faq-item" name="faq">
             <summary>How do I contact support or request a commercial license?</summary>
             <div class="faq-body">
               <p>Mad TTS Widget is free and open source under GNU GPLv3. For bug reports, feature requests, support questions, or commercial licensing inquiries, open a ticket on <a href="https://github.com/DrMad14/mad-tts-widget/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p>
@@ -645,6 +703,8 @@ setup.bat</pre>
             <li><a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip">Portable Windows ZIP (v1.2.0)</a></li>
             <li><a href="https://github.com/DrMad14/mad-tts-widget/releases" target="_blank" rel="noopener">All GitHub Releases</a></li>
             <li><a href="https://github.com/DrMad14/mad-tts-widget" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="assets/antigravity-setup.md" download="antigravity-setup.md">Antigravity 1-Prompt Setup (.md)</a></li>
+            <li><a href="assets/claude-codex-adapter.md" download="claude-codex-adapter.md">Claude Code / Codex Blueprint (.md)</a></li>
             <li><a href="llms.txt">llms.txt (AI Index)</a></li>
             <li><a href="llms-full.txt">llms-full.txt (Full Markdown)</a></li>
           </ul>

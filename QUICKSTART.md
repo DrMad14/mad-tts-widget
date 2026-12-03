@@ -2,6 +2,26 @@
 
 A sleek, always-on-top Windows TTS widget with **Floating Pill** and **Taskbar-Docked** modes for listening to Antigravity replies and clipboard text.
 
+## One-Prompt AI Auto-Install (Google Antigravity)
+Paste this prompt into **Google Antigravity** (or hand it [`docs/assets/antigravity-setup.md`](https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md)) to download, install, connect, and launch automatically:
+```text
+Install and connect Mad TTS Widget on my Windows PC automatically using https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md:
+1. Download https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip and extract it to %LOCALAPPDATA%\MadTTSWidget (making sure MadTTSWidget.exe is in that folder).
+2. Safely merge the "mad-tts-stop" Stop hook into %USERPROFILE%\.gemini\config\hooks.json pointing to "<INSTALL_DIR>\MadTTSWidget.exe" --stop-hook without overwriting existing hooks.
+3. Create a Windows Start Menu shortcut for "Mad TTS Widget" pointing to MadTTSWidget.exe.
+4. Launch MadTTSWidget.exe in the background and verify http://127.0.0.1:18765/new-reply and hooks.json are working.
+```
+
+## Using with Claude Code or ChatGPT Codex (DIY Adapter)
+Mad TTS Widget was built for Windows 10/11 + Google Antigravity, so Claude Code and Codex aren't wired out of the box—but it's open source (GNU GPLv3) and exposes `POST http://127.0.0.1:18765/new-reply` + `data/history.json`. Copy this prompt (or share [`CLAUDE-CODEX-SETUP.md`](CLAUDE-CODEX-SETUP.md)) into **Claude Code** or **OpenAI Codex CLI** so the agent downloads/forks and wires itself up:
+```text
+Download or fork Mad TTS Widget (https://github.com/DrMad14/mad-tts-widget) and adapt it to work with you on my Windows PC using the blueprint at https://drmad14.github.io/mad-tts-widget/assets/claude-codex-adapter.md:
+1. Install Mad TTS Widget from https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip into %LOCALAPPDATA%\MadTTSWidget (or clone the repo and run setup.bat if modifying source).
+2. Create a lightweight hook/notify bridge script that extracts your latest assistant reply, strips markdown/code/URLs, updates data/latest_reply.txt and data/history.json (rolling last 10), and POSTs {"text": cleaned, "force": false} to http://127.0.0.1:18765/new-reply.
+3. Wire it into my active agent config (~/.claude/settings.json Stop hook for Claude Code, or ~/.codex/config.toml notify for OpenAI Codex) without overwriting existing settings.
+4. Launch MadTTSWidget.exe and verify the hook end-to-end.
+```
+
 ## How to Launch
 - **Normal (silent, no console window):** Double-click `MadTTSWidget.exe` (or `launch.vbs`)
 - **Debug mode (shows console if troubleshooting):** Double-click `launch_debug.bat`

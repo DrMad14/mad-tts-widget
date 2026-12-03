@@ -28,6 +28,17 @@
 
 ## Quick Install (Windows 10 / 11)
 
+### Option 0: 1-Prompt Auto-Install (Google Antigravity)
+Paste this into **Google Antigravity** (or point it to [`antigravity-setup.md`](https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md)) and it will download, extract, connect the hook, add Start Menu Search, and launch the widget for you:
+
+```text
+Install and connect Mad TTS Widget on my Windows PC automatically using https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md:
+1. Download https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip and extract it to %LOCALAPPDATA%\MadTTSWidget (making sure MadTTSWidget.exe is in that folder).
+2. Safely merge the "mad-tts-stop" Stop hook into %USERPROFILE%\.gemini\config\hooks.json pointing to "<INSTALL_DIR>\MadTTSWidget.exe" --stop-hook without overwriting existing hooks.
+3. Create a Windows Start Menu shortcut for "Mad TTS Widget" pointing to MadTTSWidget.exe.
+4. Launch MadTTSWidget.exe in the background and verify http://127.0.0.1:18765/new-reply and hooks.json are working.
+```
+
 ### Option 1: Portable Download (No Python Needed)
 1. Go to the [**Latest Release**](https://github.com/DrMad14/mad-tts-widget/releases/latest) and download **`MadTTSWidget-Windows.zip`**.
 2. Extract the folder anywhere (e.g., `C:\Apps\MadTTSWidget\`).
@@ -44,6 +55,9 @@
    - Adds **Mad TTS Widget** to your Windows Start Menu & Windows Search.
    - Safely merges the `mad-tts-stop` hook into `%USERPROFILE%\.gemini\config\hooks.json`.
 3. Double-click **`MadTTSWidget.exe`** (or `launch.vbs`) to launch silently.
+
+### Using with Claude Code or ChatGPT Codex (DIY Adapter)
+Mad TTS Widget was built for Windows 10/11 + Google Antigravity, not Claude Code or Codex—but it's 100% open source (GNU GPLv3) with a simple local HTTP endpoint (`POST http://127.0.0.1:18765/new-reply`) and `data/history.json`. Hand [**`CLAUDE-CODEX-SETUP.md`**](CLAUDE-CODEX-SETUP.md) (or copy the 1-click prompt from the [**Tutorials page**](https://drmad14.github.io/mad-tts-widget/#claude-codex-tutorial)) to Claude Code or OpenAI Codex and let the agent download/fork the widget and wire its own completion hook automatically.
 
 ---
 

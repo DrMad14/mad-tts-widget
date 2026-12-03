@@ -59,6 +59,10 @@ Mad TTS Widget is free TTS software (GNU GPLv3) for Windows 10 and Windows 11: a
 2. Clone `https://github.com/DrMad14/mad-tts-widget.git` and run `setup.bat`.
 3. `setup.bat` creates `.venv`, installs `PySide6`, `edge-tts`, `pyttsx3`, and `pynput`, generates `mad_tts.ico`, compiles `MadTTSWidget.exe` via `.NET csc.exe`, creates the Start Menu shortcut, and connects the Antigravity hook.
 
+### 6. 1-Prompt Auto-Install (Antigravity) & Claude Code / Codex Adapter
+- **Google Antigravity 1-Prompt Setup:** https://drmad14.github.io/mad-tts-widget/assets/antigravity-setup.md
+- **Claude Code & OpenAI Codex Adapter Blueprint:** https://drmad14.github.io/mad-tts-widget/assets/claude-codex-adapter.md (mirrors `CLAUDE-CODEX-SETUP.md` in the repo root). Explains how Claude Code (`~/.claude/settings.json` `Stop` hook) and OpenAI Codex CLI (`~/.codex/config.toml` `notify` on `agent-turn-complete`) can download/fork Mad TTS Widget and post cleaned replies to `POST http://127.0.0.1:18765/new-reply` + `data/history.json`.
+
 ---
 
 ## All 10 Rebindable Global Hotkeys (Settings → Hotkeys)
