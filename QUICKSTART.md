@@ -28,7 +28,7 @@ Download or fork Mad TTS Widget (https://github.com/DrMad14/mad-tts-widget) and 
 - **Windows Startup (Task Manager → Startup apps):** Toggle **Launch silently when Windows starts** in Settings (or run `toggle_startup.bat`)
 
 ## Two Modes (Switch Anytime in Settings or Right-Click)
-1. **Floating Pill (`~160×44px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor in Settings.
+1. **Floating Pill (`~152×42px`):** Play/Pause (double-click = Play Latest fresh), Stop, Clipboard. Drag anywhere and lock position per-monitor in Settings.
 2. **Taskbar-Docked Bar (`36px` tall):** Sits neatly on your Windows taskbar (mirrored across all monitors or single monitor) with **Play/Pause**, **Stop**, **Clipboard**, **Live Speed** (`1.0x`–`2.0x`), and **Fly-up Last 3 Replies (`^`)**. *(Tip: On secondary monitors, if clicking the taskbar hides the docked bar, click anywhere on the widget on your primary monitor to bring it back on all screens.)*
 
 ## Smart Controls
@@ -43,7 +43,10 @@ Download or fork Mad TTS Widget (https://github.com/DrMad14/mad-tts-widget) and 
 - **Hover / Idle Transparency:** Fades to 18% when idle and rises to your chosen opacity on hover.
 - **Fullscreen Auto-Hide:** Automatically hides during fullscreen videos or games.
 
-## Global Hotkeys & Tabbed Settings (`Audio` | `Widget` | `Hotkeys`)
-- **In-App Hotkey Recorder:** Open **Settings → Hotkeys**, click any shortcut button, and press your custom key combo (no need to edit `config.json`). Defaults: `Ctrl+Shift+L` (Latest), `Ctrl+Shift+C` (Clipboard), `Ctrl+Shift+X` (Stop), plus an optional **Read Highlighted Text** shortcut.
-- **Auto-Detect Language Voice:** Enable in **Settings → Audio** to automatically switch to Bangla (`bn-BD`), Hindi, Arabic, Japanese, Korean, Chinese, or Cyrillic neural voices when non-English text is detected (or click **Load All 300+** to browse every voice).
-- **Volume, Opacity & Maintenance:** Adjust Volume (`0–100%`), **Hover Opacity**, and **Idle Opacity** (`5–100%`) live, or use **Reset Position**, **Open Log**, and **Check Updates** in the Settings footer.
+## Global Hotkeys & Tabbed Settings (`Audio` | `Widget` | `Hotkeys` | `Agents` | `Advanced`)
+- **Audio Tab:** Pick your TTS engine, voice, **live custom-text Preview** (type any text in any language), output device, speed, volume, and **Your Curated Language Voices** (assign a preferred neural voice per language script like English, Bangla, Hindi, Arabic, CJK, or browse **My Curated Voices** / **Load All 300+**).
+- **Widget Tab:** Adjust **Hover / Idle Opacity**, **Dock to Taskbar**, **Queue new replies instead of interrupting** (OFF by default — interrupts immediately when a new reply arrives; turn ON to finish/hold the current reply first), **Auto-pause while microphone is active** (ON by default — pauses playback and defers auto-speak while dictating), context-aware **Media Keys**, and **Windows Startup**.
+- **Hotkeys Tab:** Open **Settings → Hotkeys**, click any shortcut button, and press your custom key combo (no need to edit `config.json`). Defaults: `Ctrl+Shift+L` (Latest), `Ctrl+Shift+C` (Clipboard), `Ctrl+Shift+X` (Stop), plus an optional **Read Highlighted Text** shortcut.
+- **Agents Tab:** One-click **Connect to Antigravity**, **Test Speech**, **Copy Setup Prompt**, **Save .md Blueprint…** (for Claude Code / Codex / OpenCode), and **Open Quickstart Guide**.
+- **Advanced Tab:** Control speech cleaning (**Omit fenced code blocks**, **Strip raw URLs**, **Strip Markdown formatting**, **Trigger Phrases**), **Max Saved Replies**, **Chunk Max Chars / Timeout / Retries**, **Local HTTP Port**, **Verbose debug logging**, or **Reset All Settings to Defaults**.
+- **Maintenance Footer:** Use **Reset Position**, **Open Log**, and **Check Updates** in the Settings footer. Automatic crash reports (`crash.log`) include a one-click **Restart App** and sanitized **Report Issue on GitHub** dialog.

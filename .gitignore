@@ -7,6 +7,7 @@ launch-video/
 launch-video-v2/
 voice_samples/
 app.log*
+crash.log*
 config.json
 MadTTSWidget.exe
 mad_tts.ico

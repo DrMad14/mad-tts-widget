@@ -7,6 +7,7 @@ import json
 import os
 import threading
 import urllib.request
+import uuid
 import winreg
 from ctypes import wintypes
 from pathlib import Path
@@ -32,9 +33,15 @@ _SWP_NOSIZE = 0x0001
 _SWP_NOMOVE = 0x0002
 _SWP_NOACTIVATE = 0x0010
 _SWP_SHOWWINDOW = 0x0040
+_SWP_NOOWNERZORDER = 0x0200
 _GW_HWNDPREV = 3
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-_TASKBAR_CLASSES = ("Shell_TrayWnd", "Shell_SecondaryTrayWnd")
+_TASKBAR_CLASSES = (
+    "shell_traywnd",
+    "shell_secondarytraywnd",
+    "xamlexplorerhostislandwindow",
+    "windows.ui.core.corewindow",
+)
 
 _user32.SetWindowPos.argtypes = [
     wintypes.HWND,
@@ -81,7 +88,8 @@ def _is_covered_by_taskbar(hwnd: int) -> bool:
     buf = ctypes.create_unicode_buffer(64)
     fg = _user32.GetForegroundWindow()
     if fg and _user32.GetClassNameW(fg, buf, 64):
-        if "tray" in buf.value.lower():
+        fg_cls = buf.value.lower()
+        if "tray" in fg_cls or fg_cls in _TASKBAR_CLASSES:
             return True
 
     my_rect = wintypes.RECT()
@@ -99,7 +107,7 @@ def _is_covered_by_taskbar(hwnd: int) -> bool:
                 cur, buf, 64
             ):
                 cls = buf.value.lower()
-                if "tray" in cls or cls == "windows.ui.core.corewindow":
+                if "tray" in cls or cls in _TASKBAR_CLASSES:
                     return True
         cur = _user32.GetWindow(cur, _GW_HWNDPREV)
         steps += 1
@@ -107,14 +115,15 @@ def _is_covered_by_taskbar(hwnd: int) -> bool:
 
 
 def raise_above_taskbar(hwnd: int, force: bool = False) -> bool:
-    """Keep a docked bar above Windows 11 taskbar without stealing focus."""
+    """Keep a docked bar above Windows 11 primary & secondary taskbars without stealing focus."""
     try:
         if not hwnd:
             return False
         if not force and not _is_covered_by_taskbar(hwnd):
             return True
-        flags = _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOACTIVATE
-        _user32.SetWindowPos(hwnd, _HWND_NOTOPMOST, 0, 0, 0, 0, flags)
+        flags = _SWP_NOSIZE | _SWP_NOMOVE | _SWP_NOACTIVATE | _SWP_NOOWNERZORDER
+        if force:
+            _user32.SetWindowPos(hwnd, _HWND_NOTOPMOST, 0, 0, 0, 0, flags)
         ok = _user32.SetWindowPos(
             hwnd, _HWND_TOPMOST, 0, 0, 0, 0, flags | _SWP_SHOWWINDOW
         )
@@ -630,3 +639,351 @@ class MediaKeyListener:
                 self._on_next_tap()
             else:
                 self._on_prev_tap()
+
+
+_MIC_CONSENT_KEY = (
+    r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+)
+
+
+def _check_mic_subkey_active(key) -> bool:
+    try:
+        start_val, _ = winreg.QueryValueEx(key, "LastUsedTimeStart")
+        stop_val, _ = winreg.QueryValueEx(key, "LastUsedTimeStop")
+        s = int(start_val)
+        e = int(stop_val)
+        return s > 0 and (e == 0 or s > e)
+    except Exception:
+        return False
+
+
+def _scan_mic_hive(hive) -> bool:
+    try:
+        with winreg.OpenKey(hive, _MIC_CONSENT_KEY, 0, winreg.KEY_READ) as root:
+            sub_count = winreg.QueryInfoKey(root)[0]
+            for i in range(sub_count):
+                name = winreg.EnumKey(root, i)
+                with winreg.OpenKey(root, name, 0, winreg.KEY_READ) as sub:
+                    if name.lower() == "nonpackaged":
+                        np_count = winreg.QueryInfoKey(sub)[0]
+                        for j in range(np_count):
+                            np_name = winreg.EnumKey(sub, j)
+                            with winreg.OpenKey(sub, np_name, 0, winreg.KEY_READ) as np_sub:
+                                if _check_mic_subkey_active(np_sub):
+                                    return True
+                    else:
+                        if _check_mic_subkey_active(sub):
+                            return True
+    except Exception:
+        return False
+    return False
+
+
+_ole32 = ctypes.windll.ole32
+
+
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", wintypes.DWORD),
+        ("Data2", wintypes.WORD),
+        ("Data3", wintypes.WORD),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+    @classmethod
+    def from_str(cls, s: str) -> "_GUID":
+        return cls.from_buffer_copy(uuid.UUID(s).bytes_le)
+
+
+_ole32.CoInitializeEx.argtypes = [ctypes.c_void_p, wintypes.DWORD]
+_ole32.CoInitializeEx.restype = ctypes.c_long
+_ole32.CoUninitialize.argtypes = []
+_ole32.CoUninitialize.restype = None
+_ole32.CoCreateInstance.argtypes = [
+    ctypes.POINTER(_GUID),
+    ctypes.c_void_p,
+    wintypes.DWORD,
+    ctypes.POINTER(_GUID),
+    ctypes.POINTER(ctypes.c_void_p),
+]
+_ole32.CoCreateInstance.restype = ctypes.c_long
+
+_CLSID_MMDEVICE_ENUMERATOR = _GUID.from_str("{BCDE0395-E52F-467C-8E3D-C4579291692E}")
+_IID_IMMDEVICE_ENUMERATOR = _GUID.from_str("{A95664D2-9614-4F35-A746-DE8DB63617E6}")
+_IID_IAUDIO_SESSION_MANAGER2 = _GUID.from_str("{77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F}")
+
+
+def _com_call(ptr: ctypes.c_void_p, vtbl_idx: int, restype, *argtypes_and_vals):
+    vtbl = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_void_p))[0]
+    fn_ptr = ctypes.cast(vtbl, ctypes.POINTER(ctypes.c_void_p))[vtbl_idx]
+    argtypes = [ctypes.c_void_p] + [t for t, _ in argtypes_and_vals]
+    vals = [ptr] + [v for _, v in argtypes_and_vals]
+    fn = ctypes.WINFUNCTYPE(restype, *argtypes)(fn_ptr)
+    return fn(*vals)
+
+
+def _com_release(ptr: ctypes.c_void_p) -> None:
+    if ptr and ptr.value:
+        _com_call(ptr, 2, ctypes.c_ulong)
+
+
+def _is_wasapi_mic_active() -> bool:
+    """Return True if any active WASAPI audio capture session exists (State == Active)."""
+    try:
+        hr_init = _ole32.CoInitializeEx(None, 0)
+        did_init = hr_init in (0, 1)
+        try:
+            enum_ptr = ctypes.c_void_p()
+            # CLSCTX_ALL = 23
+            if (
+                _ole32.CoCreateInstance(
+                    ctypes.byref(_CLSID_MMDEVICE_ENUMERATOR),
+                    None,
+                    23,
+                    ctypes.byref(_IID_IMMDEVICE_ENUMERATOR),
+                    ctypes.byref(enum_ptr),
+                )
+                != 0
+            ):
+                return False
+            try:
+                coll_ptr = ctypes.c_void_p()
+                # IMMDeviceEnumerator::EnumAudioEndpoints (vtbl 3): eCapture=1, DEVICE_STATE_ACTIVE=1
+                if (
+                    _com_call(
+                        enum_ptr,
+                        3,
+                        ctypes.c_long,
+                        (wintypes.UINT, 1),
+                        (wintypes.DWORD, 1),
+                        (ctypes.c_void_p, ctypes.byref(coll_ptr)),
+                    )
+                    != 0
+                ):
+                    return False
+                try:
+                    dev_count = wintypes.UINT(0)
+                    _com_call(
+                        coll_ptr,
+                        3,
+                        ctypes.c_long,
+                        (ctypes.c_void_p, ctypes.byref(dev_count)),
+                    )
+                    for i in range(dev_count.value):
+                        dev_ptr = ctypes.c_void_p()
+                        if (
+                            _com_call(
+                                coll_ptr,
+                                4,
+                                ctypes.c_long,
+                                (wintypes.UINT, i),
+                                (ctypes.c_void_p, ctypes.byref(dev_ptr)),
+                            )
+                            != 0
+                        ):
+                            continue
+                        try:
+                            mgr_ptr = ctypes.c_void_p()
+                            # IMMDevice::Activate (vtbl 3)
+                            if (
+                                _com_call(
+                                    dev_ptr,
+                                    3,
+                                    ctypes.c_long,
+                                    (ctypes.c_void_p, ctypes.byref(_IID_IAUDIO_SESSION_MANAGER2)),
+                                    (wintypes.DWORD, 23),
+                                    (ctypes.c_void_p, None),
+                                    (ctypes.c_void_p, ctypes.byref(mgr_ptr)),
+                                )
+                                != 0
+                            ):
+                                continue
+                            try:
+                                se_ptr = ctypes.c_void_p()
+                                # IAudioSessionManager2::GetSessionEnumerator (vtbl 5)
+                                if (
+                                    _com_call(
+                                        mgr_ptr,
+                                        5,
+                                        ctypes.c_long,
+                                        (ctypes.c_void_p, ctypes.byref(se_ptr)),
+                                    )
+                                    != 0
+                                ):
+                                    continue
+                                try:
+                                    scount = ctypes.c_int(0)
+                                    _com_call(
+                                        se_ptr,
+                                        3,
+                                        ctypes.c_long,
+                                        (ctypes.c_void_p, ctypes.byref(scount)),
+                                    )
+                                    for j in range(scount.value):
+                                        s_ptr = ctypes.c_void_p()
+                                        if (
+                                            _com_call(
+                                                se_ptr,
+                                                4,
+                                                ctypes.c_long,
+                                                (ctypes.c_int, j),
+                                                (ctypes.c_void_p, ctypes.byref(s_ptr)),
+                                            )
+                                            != 0
+                                        ):
+                                            continue
+                                        try:
+                                            state = ctypes.c_int(0)
+                                            # IAudioSessionControl::GetState (vtbl 3): AudioSessionStateActive == 1
+                                            if (
+                                                _com_call(
+                                                    s_ptr,
+                                                    3,
+                                                    ctypes.c_long,
+                                                    (ctypes.c_void_p, ctypes.byref(state)),
+                                                )
+                                                == 0
+                                                and state.value == 1
+                                            ):
+                                                return True
+                                        finally:
+                                            _com_release(s_ptr)
+                                finally:
+                                    _com_release(se_ptr)
+                            finally:
+                                _com_release(mgr_ptr)
+                        finally:
+                            _com_release(dev_ptr)
+                finally:
+                    _com_release(coll_ptr)
+            finally:
+                _com_release(enum_ptr)
+        finally:
+            if did_init:
+                _ole32.CoUninitialize()
+    except Exception:
+        return False
+    return False
+
+
+def is_microphone_in_use() -> bool:
+    """Return True if any Windows app currently holds an active microphone session."""
+    return (
+        _is_wasapi_mic_active()
+        or _scan_mic_hive(winreg.HKEY_CURRENT_USER)
+        or _scan_mic_hive(winreg.HKEY_LOCAL_MACHINE)
+    )
+
+
+def _antigravity_hooks_path() -> Path:
+    return Path.home() / ".gemini" / "config" / "hooks.json"
+
+
+def get_antigravity_hook_status() -> tuple[bool, str]:
+    """Return (is_connected, details) for ~/.gemini/config/hooks.json -> mad-tts-stop."""
+    hp = _antigravity_hooks_path()
+    if not hp.exists():
+        return False, "hooks.json not found"
+    try:
+        data = json.loads(hp.read_text(encoding="utf-8"))
+        entry = data.get("mad-tts-stop") if isinstance(data, dict) else None
+        if isinstance(entry, dict) and entry.get("enabled", True) and entry.get("Stop"):
+            cmd = str(entry["Stop"][0].get("command", ""))
+            return True, cmd
+        return False, "mad-tts-stop not configured"
+    except Exception as exc:
+        return False, f"Error reading hooks.json: {exc}"
+
+
+def _create_start_menu_shortcut(target_path: Path, working_dir: Path, ico_path: Path) -> None:
+    import subprocess
+
+    lnk = (
+        Path(os.environ.get("APPDATA", ""))
+        / "Microsoft"
+        / "Windows"
+        / "Start Menu"
+        / "Programs"
+        / "Mad TTS Widget.lnk"
+    )
+    lnk.parent.mkdir(parents=True, exist_ok=True)
+    ps_cmd = (
+        "$ws = New-Object -ComObject WScript.Shell; "
+        f"$s = $ws.CreateShortcut('{str(lnk).replace(chr(39), chr(39)*2)}'); "
+        f"$s.TargetPath = '{str(target_path).replace(chr(39), chr(39)*2)}'; "
+        f"$s.WorkingDirectory = '{str(working_dir).replace(chr(39), chr(39)*2)}'; "
+        "$s.Description = 'Mad TTS Widget'; "
+        f"$s.IconLocation = '{str(ico_path).replace(chr(39), chr(39)*2)},0'; "
+        "$s.Save()"
+    )
+    creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.run(
+        ["powershell", "-NoProfile", "-Command", ps_cmd],
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=creation_flags,
+    )
+
+
+def connect_antigravity_hook(base_dir: Path, exe_path: Path) -> tuple[bool, str]:
+    """Safely merge mad-tts-stop into ~/.gemini/config/hooks.json and add Start Menu shortcut."""
+    try:
+        hp = _antigravity_hooks_path()
+        hp.parent.mkdir(parents=True, exist_ok=True)
+        if hp.exists():
+            try:
+                data = json.loads(hp.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    data = {}
+            except Exception:
+                data = {}
+        else:
+            data = {}
+
+        import sys
+
+        if getattr(sys, "frozen", False) and exe_path.exists():
+            cmd = f'"{exe_path}" --stop-hook'
+        else:
+            venv_py = base_dir / ".venv" / "Scripts" / "python.exe"
+            if venv_py.exists():
+                py_exe = venv_py
+            else:
+                exe = Path(sys.executable)
+                py_alt = exe.with_name("python.exe")
+                py_exe = py_alt if py_alt.exists() else exe
+            cmd = f'"{py_exe}" "{base_dir / "stop_hook.py"}"'
+
+        data["mad-tts-stop"] = {
+            "enabled": True,
+            "Stop": [
+                {
+                    "type": "command",
+                    "command": cmd,
+                    "timeout": 5,
+                }
+            ],
+        }
+        hp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+        target = exe_path if exe_path.exists() else (base_dir / "launch.vbs")
+        _create_start_menu_shortcut(target, base_dir, base_dir / "mad_tts.ico")
+        return True, f"Connected to {hp}"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def disconnect_antigravity_hook() -> tuple[bool, str]:
+    """Remove mad-tts-stop from ~/.gemini/config/hooks.json without touching other hooks."""
+    try:
+        hp = _antigravity_hooks_path()
+        if not hp.exists():
+            return True, "Already disconnected"
+        data = json.loads(hp.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and "mad-tts-stop" in data:
+            del data["mad-tts-stop"]
+            hp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        return True, "Disconnected from Antigravity"
+    except Exception as exc:
+        return False, str(exc)

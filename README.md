@@ -127,6 +127,12 @@ Click any shortcut button in **Settings → Hotkeys** and press **any single key
 | **Next (Newer) Reply** | *Not set* | Step forward to a newer Antigravity reply |
 | **Toggle Auto-Speak Replies** | *Not set* | Turn Auto-Speak ON/OFF with a toast notification |
 
+### Additional Settings Tabs & Smart Safeguards
+- **Audio → Your Curated Language Voices & Custom Preview:** Type any text in any language into the **Preview** box to audition a voice live, and assign custom per-script voice overrides (e.g., English → Andrew, Bangla → Pradeep/Nabanita, Hindi → Swara) filtered under **My Curated Voices**.
+- **Widget → Queue Replies & Mic Auto-Pause:** Choose whether new replies interrupt or queue behind active/paused playback (**Queue new replies instead of interrupting**), and automatically pause playback & defer auto-speak whenever your Windows microphone is active (**Auto-pause while microphone is active**).
+- **Agents Tab:** One-click **Connect to Antigravity**, **Test Speech**, **Copy Setup Prompt** / **Save .md Blueprint…** for Claude Code, Codex, or OpenCode, and quick access to the Quickstart guide.
+- **Advanced Tab & Crash Reporter:** Configure code-block/URL/Markdown stripping, trigger phrases, reply history limit, chunk sizing/timeouts/retries, local HTTP port, debug logging, and **Reset All Settings to Defaults**. Unhandled errors write to `crash.log` and offer a recovery dialog with **Restart App** and a username-sanitized **Report Issue on GitHub** link.
+
 ---
 
 ## Known Limitations

@@ -1,9 +1,9 @@
 """Fast (<50ms) Antigravity Stop lifecycle hook for agy-tts-widget.
 
 Reads Stop hook JSON from stdin, extracts the latest assistant text from
-transcriptPath, cleans it for speech, updates data/latest_reply.txt and
-data/history.json (rolling last 10), optionally signals the widget on
-"read this aloud" / "/speak", and always outputs {} on stdout.
+transcriptPath, cleans it for speech according to config.json, updates
+data/latest_reply.txt and data/history.json, optionally signals the widget
+on configured trigger phrases, and always outputs {} on stdout.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from text_cleaner import clean_for_speech, make_preview
 
@@ -26,8 +27,8 @@ LATEST_FILE = DATA_DIR / "latest_reply.txt"
 HISTORY_FILE = DATA_DIR / "history.json"
 CONFIG_FILE = BASE_DIR / "config.json"
 
-MAX_HISTORY = 10
-TRIGGER_PHRASES = ("read this aloud", "/speak")
+DEFAULT_MAX_HISTORY = 10
+DEFAULT_TRIGGER_PHRASES = ("read this aloud", "/speak")
 
 
 def _extract_latest_reply(transcript_path: Path) -> str:
@@ -35,7 +36,6 @@ def _extract_latest_reply(transcript_path: Path) -> str:
     if not transcript_path.exists():
         return ""
 
-    # Read tail bytes (up to 512 KB) to stay fast on long conversations
     size = transcript_path.stat().st_size
     read_bytes = min(size, 512 * 1024)
     with transcript_path.open("rb") as f:
@@ -53,13 +53,11 @@ def _extract_latest_reply(transcript_path: Path) -> str:
         except json.JSONDecodeError:
             continue
 
-        # Antigravity 2.0 transcript format: type == "PLANNER_RESPONSE" with "content"
         if obj.get("type") == "PLANNER_RESPONSE":
             content = obj.get("content")
             if isinstance(content, str) and content.strip():
                 return content
 
-        # Fallback for generic role-based transcripts
         if obj.get("role") == "assistant":
             content = obj.get("content")
             if isinstance(content, str) and content.strip():
@@ -68,17 +66,18 @@ def _extract_latest_reply(transcript_path: Path) -> str:
     return ""
 
 
-def _load_port() -> int:
+def _load_cfg() -> dict[str, Any]:
     try:
         if CONFIG_FILE.exists():
             cfg = json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
-            return int(cfg.get("local_port", 18765))
+            if isinstance(cfg, dict):
+                return cfg
     except Exception:
         pass
-    return 18765
+    return {}
 
 
-def _update_history(cleaned_text: str, conversation_id: str) -> bool:
+def _update_history(cleaned_text: str, conversation_id: str, max_history: int) -> bool:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     LATEST_FILE.write_text(cleaned_text, encoding="utf-8")
 
@@ -91,7 +90,6 @@ def _update_history(cleaned_text: str, conversation_id: str) -> bool:
         except Exception:
             history = []
 
-    # Avoid duplicating identical consecutive reply
     if history and history[0].get("text") == cleaned_text:
         return False
 
@@ -104,7 +102,7 @@ def _update_history(cleaned_text: str, conversation_id: str) -> bool:
         "text": cleaned_text,
     }
     history.insert(0, entry)
-    history = history[:MAX_HISTORY]
+    history = history[: max(1, min(50, max_history))]
     HISTORY_FILE.write_text(
         json.dumps(history, indent=2, ensure_ascii=False),
         encoding="utf-8",
@@ -132,24 +130,41 @@ def main() -> None:
         payload = {}
 
     try:
+        cfg = _load_cfg()
+        port = int(cfg.get("local_port", 18765))
+        max_history = int(cfg.get("max_history", DEFAULT_MAX_HISTORY))
+        omit_code = bool(cfg.get("omit_code_blocks", True))
+        strip_urls = bool(cfg.get("strip_urls", True))
+        strip_md = bool(cfg.get("strip_markdown", True))
+        raw_phrases = cfg.get("trigger_phrases", list(DEFAULT_TRIGGER_PHRASES))
+        phrases = (
+            [str(p).strip().lower() for p in raw_phrases if str(p).strip()]
+            if isinstance(raw_phrases, list)
+            else list(DEFAULT_TRIGGER_PHRASES)
+        )
+
         transcript_str = payload.get("transcriptPath", "")
         conversation_id = str(payload.get("conversationId", ""))
         last_user_input = str(payload.get("lastUserInput", ""))
 
         if transcript_str:
             raw_reply = _extract_latest_reply(Path(transcript_str))
-            cleaned = clean_for_speech(raw_reply)
+            cleaned = clean_for_speech(
+                raw_reply,
+                omit_code_blocks=omit_code,
+                strip_urls=strip_urls,
+                strip_markdown=strip_md,
+            )
             if cleaned:
-                is_new = _update_history(cleaned, conversation_id)
+                is_new = _update_history(cleaned, conversation_id, max_history)
                 lowered = last_user_input.lower()
-                force = any(phrase in lowered for phrase in TRIGGER_PHRASES)
+                force = any(phrase in lowered for phrase in phrases)
                 if is_new or force:
                     try:
-                        _notify_widget(_load_port(), cleaned, force)
+                        _notify_widget(port, cleaned, force)
                     except Exception:
                         pass
     except Exception:
-        # Never block or break Antigravity
         pass
 
     sys.stdout.write("{}\n")

@@ -290,6 +290,7 @@ class HotkeyRecorder(QPushButton):
         super().__init__(parent)
         self._combo = combo
         self._recording = False
+        self.setFixedWidth(150)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setObjectName("HotkeyRecBtn")
         self.clicked.connect(self._toggle_recording)

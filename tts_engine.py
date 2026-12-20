@@ -1,10 +1,11 @@
-"""Dual-backend sentence-chunked TTS engine with skip, scrub, live speed & volume."""
+"""Dual-backend sentence-chunked TTS engine with safe QThread lifecycle, retries & live controls."""
 
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
+import os
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ import edge_tts
 from PySide6.QtCore import QObject, QThread, QUrl, Signal
 from PySide6.QtMultimedia import QAudioDevice, QAudioOutput, QMediaDevices, QMediaPlayer
 
-from config_store import BASE_DIR
+from config_store import BASE_DIR, DEFAULT_PREVIEW_TEXT
 from text_cleaner import detect_voice_for_text, split_for_tts
 
 logger = logging.getLogger("agy_tts")
@@ -45,7 +46,9 @@ class FetchVoicesThread(QThread):
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)
         try:
-            raw = loop.run_until_complete(edge_tts.list_voices())
+            raw = loop.run_until_complete(
+                asyncio.wait_for(edge_tts.list_voices(), timeout=15.0)
+            )
             items: list[dict[str, str]] = []
             for v in raw:
                 short = str(v.get("ShortName", ""))
@@ -73,9 +76,9 @@ class FetchVoicesThread(QThread):
 
 
 class _EdgeProducerThread(QThread):
-    """Synthesizes sentence chunks sequentially from start_idx via edge-tts."""
+    """Synthesizes sentence chunks sequentially from start_idx via edge-tts with timeout & retries."""
 
-    chunk_ready = Signal(int, int, str)       # gen_id, chunk_idx, path
+    chunk_ready = Signal(int, int, str)  # gen_id, chunk_idx, path
     synthesis_finished = Signal(int)
     synthesis_failed = Signal(int, int, str)
 
@@ -86,6 +89,9 @@ class _EdgeProducerThread(QThread):
         start_idx: int,
         voice: str,
         auto_detect_language: bool,
+        language_voices: dict[str, str],
+        chunk_timeout: float,
+        chunk_retries: int,
         temp_dir: Path,
     ) -> None:
         super().__init__()
@@ -94,6 +100,9 @@ class _EdgeProducerThread(QThread):
         self.start_idx = start_idx
         self.voice = voice
         self.auto_detect_language = auto_detect_language
+        self.language_voices = dict(language_voices or {})
+        self.chunk_timeout = max(3.0, float(chunk_timeout))
+        self.chunk_retries = max(0, int(chunk_retries))
         self.temp_dir = temp_dir
         self._cancel_event = threading.Event()
 
@@ -109,28 +118,57 @@ class _EdgeProducerThread(QThread):
                     return
                 sentence = self.chunks[idx]
                 out_path = self.temp_dir / f"chunk_{self.gen_id}_{idx:03d}.mp3"
-                try:
-                    loop.run_until_complete(self._synth_one(sentence, out_path))
-                except Exception as exc:
-                    if not self._cancel_event.is_set():
-                        logger.warning("edge-tts chunk %d failed: %s", idx, exc)
-                        self.synthesis_failed.emit(self.gen_id, idx, str(exc))
-                    return
+
+                last_err: Exception | None = None
+                succeeded = False
+                for attempt in range(self.chunk_retries + 1):
+                    if self._cancel_event.is_set():
+                        return
+                    try:
+                        loop.run_until_complete(
+                            asyncio.wait_for(
+                                self._synth_one(sentence, out_path),
+                                timeout=self.chunk_timeout,
+                            )
+                        )
+                        if out_path.exists() and out_path.stat().st_size > 0:
+                            succeeded = True
+                            break
+                        last_err = RuntimeError("Empty audio output")
+                    except Exception as exc:
+                        last_err = exc
+                        if self._cancel_event.is_set():
+                            return
+                        logger.warning(
+                            "edge-tts chunk %d attempt %d/%d failed: %s: %s",
+                            idx,
+                            attempt + 1,
+                            self.chunk_retries + 1,
+                            type(exc).__name__,
+                            exc,
+                        )
+                        if attempt < self.chunk_retries:
+                            # Short interruptible backoff
+                            if self._cancel_event.wait(0.6 * (attempt + 1)):
+                                return
+
                 if self._cancel_event.is_set():
                     return
-                if not out_path.exists() or out_path.stat().st_size == 0:
-                    self.synthesis_failed.emit(self.gen_id, idx, "Empty audio output")
+                if not succeeded:
+                    self.synthesis_failed.emit(
+                        self.gen_id, idx, str(last_err or "Synthesis failed")
+                    )
                     return
                 self.chunk_ready.emit(self.gen_id, idx, str(out_path))
+
             if not self._cancel_event.is_set():
                 self.synthesis_finished.emit(self.gen_id)
         finally:
             loop.close()
 
     async def _synth_one(self, sentence: str, out_path: Path) -> None:
-        # Synthesize at 1.0x so QMediaPlayer.setPlaybackRate adjusts speed live
         target_voice = (
-            detect_voice_for_text(sentence, self.voice)
+            detect_voice_for_text(sentence, self.voice, self.language_voices)
             if self.auto_detect_language
             else self.voice
         )
@@ -155,6 +193,7 @@ class ExportMp3Thread(QThread):
         speed: float,
         out_path: Path,
         auto_detect_language: bool = True,
+        language_voices: dict[str, str] | None = None,
     ) -> None:
         super().__init__()
         self.text = text
@@ -163,6 +202,7 @@ class ExportMp3Thread(QThread):
         self.rate = f"+{pct}%" if pct >= 0 else f"{pct}%"
         self.out_path = out_path
         self.auto_detect_language = auto_detect_language
+        self.language_voices = dict(language_voices or {})
 
     def run(self) -> None:
         loop = asyncio.new_event_loop()
@@ -179,13 +219,13 @@ class ExportMp3Thread(QThread):
             with self.out_path.open("wb") as out_f:
                 for seg in segments:
                     target_voice = (
-                        detect_voice_for_text(seg, self.voice)
+                        detect_voice_for_text(seg, self.voice, self.language_voices)
                         if self.auto_detect_language
                         else self.voice
                     )
                     tmp_seg = self.out_path.with_suffix(".part.mp3")
                     comm = edge_tts.Communicate(seg, voice=target_voice, rate=self.rate)
-                    loop.run_until_complete(comm.save(str(tmp_seg)))
+                    loop.run_until_complete(asyncio.wait_for(comm.save(str(tmp_seg)), timeout=25.0))
                     if tmp_seg.exists():
                         out_f.write(tmp_seg.read_bytes())
                         tmp_seg.unlink(missing_ok=True)
@@ -252,12 +292,17 @@ class _OfflineSpeakerThread(QThread):
                     else [sys.executable, str(OFFLINE_WORKER)]
                 )
                 cmd.extend(["--speed", str(self.speed), "--volume", str(self.volume)])
+                env = os.environ.copy()
+                env["PYTHONIOENCODING"] = "utf-8"
                 proc = subprocess.Popen(
                     cmd,
                     stdin=subprocess.PIPE,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.PIPE,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    env=env,
                     creationflags=creation_flags,
                 )
                 with self._proc_lock:
@@ -279,7 +324,7 @@ class _OfflineSpeakerThread(QThread):
 
 
 class TTSEngine(QObject):
-    """Coordinates dual-backend playback with skip ±1, scrubbing, live speed & volume."""
+    """Coordinates dual-backend playback with safe QThread retirement, skip ±1 & scrubbing."""
 
     state_changed = Signal(str)           # "idle" | "loading" | "playing" | "paused"
     status_changed = Signal(str)          # human-readable status line
@@ -297,12 +342,16 @@ class TTSEngine(QObject):
         self._chunks: list[str] = []
         self._chunk_files: dict[int, Path] = {}
         self._current_idx = 0
+        self._failed_from_idx: int | None = None
         self._pending_seek_frac: float | None = None
-        self._voice = "en-US-AndrewNeural"
+        self._voice = "en-US-AndrewMultilingualNeural"
         self._speed = 1.25
         self._volume = 1.0
         self._preferred_engine = "edge-tts"
         self._auto_detect_language = True
+        self._language_voices: dict[str, str] = {}
+        self._chunk_timeout = 15.0
+        self._chunk_retries = 2
         self._audio_device_pref = "default"
 
         self._temp_dir = Path(tempfile.mkdtemp(prefix="agy_tts_"))
@@ -323,6 +372,7 @@ class TTSEngine(QObject):
 
         self._edge_thread: _EdgeProducerThread | None = None
         self._offline_thread: _OfflineSpeakerThread | None = None
+        self._retired_threads: list[QThread] = []
 
     @property
     def state(self) -> str:
@@ -333,6 +383,31 @@ class TTSEngine(QObject):
         self.state_changed.emit(state)
         self.status_changed.emit(status)
 
+    def _retire_thread(self, thread: QThread | None, wait_ms: int = 120) -> None:
+        """Safely cancel and keep a QThread alive until finished so Qt never crashes."""
+        if thread is None:
+            return
+        try:
+            cancel_fn = getattr(thread, "cancel", None)
+            if callable(cancel_fn):
+                cancel_fn()
+        except Exception:
+            pass
+        if not thread.isRunning():
+            thread.deleteLater()
+            return
+        self._retired_threads.append(thread)
+
+        def _cleanup(t=thread) -> None:
+            try:
+                self._retired_threads.remove(t)
+            except ValueError:
+                pass
+            t.deleteLater()
+
+        thread.finished.connect(_cleanup)
+        thread.wait(wait_ms)
+
     def speak(
         self,
         text: str,
@@ -341,10 +416,20 @@ class TTSEngine(QObject):
         speed: float,
         volume: int = 100,
         auto_detect_language: bool = True,
+        language_voices: dict[str, str] | None = None,
+        chunk_max_chars: int = 240,
+        chunk_timeout: float = 15.0,
+        chunk_retries: int = 2,
     ) -> None:
         """Stop any active playback immediately and speak the provided text."""
         self.stop(quiet=True)
-        chunks = split_for_tts(text, auto_detect_language=auto_detect_language)
+        max_c = max(80, int(chunk_max_chars))
+        chunks = split_for_tts(
+            text,
+            auto_detect_language=auto_detect_language,
+            max_chars=max_c,
+            first_chunk_max_chars=min(max_c, 110),
+        )
         if not chunks:
             self._set_state("idle", "Nothing to read")
             return
@@ -353,11 +438,15 @@ class TTSEngine(QObject):
         self._chunks = chunks
         self._chunk_files = {}
         self._current_idx = 0
+        self._failed_from_idx = None
         self._pending_seek_frac = None
         self._preferred_engine = engine
         self._voice = voice
         self._speed = speed
         self._auto_detect_language = auto_detect_language
+        self._language_voices = dict(language_voices or {})
+        self._chunk_timeout = max(3.0, float(chunk_timeout))
+        self._chunk_retries = max(0, int(chunk_retries))
         self._volume = max(0.0, min(1.0, volume / 100.0))
         self._audio_output.setVolume(self._volume)
         self._apply_audio_device()
@@ -368,12 +457,50 @@ class TTSEngine(QObject):
         else:
             self._start_edge(self._gen_id, 0, voice)
 
-    def preview_voice(self, voice: str, speed: float, volume: int = 100) -> None:
-        sample = (
-            "The quick brown fox jumps over the lazy dog. "
-            "Here is how I sound reading your replies in Mad TTS Widget."
+    @staticmethod
+    def _voice_script(voice_id: str) -> str:
+        prefix = (voice_id or "").split("-")[0].lower()
+        return {
+            "bn": "bengali",
+            "hi": "devanagari",
+            "mr": "devanagari",
+            "ne": "devanagari",
+            "sa": "devanagari",
+            "ar": "arabic",
+            "ja": "japanese",
+            "ko": "korean",
+            "zh": "cjk",
+            "ru": "cyrillic",
+            "uk": "cyrillic",
+            "bg": "cyrillic",
+        }.get(prefix, "latin")
+
+    def preview_voice(
+        self,
+        voice: str,
+        speed: float,
+        volume: int = 100,
+        text: str | None = None,
+        auto_detect_language: bool = True,
+        language_voices: dict[str, str] | None = None,
+        chunk_timeout: float = 8.0,
+        chunk_retries: int = 1,
+    ) -> None:
+        sample = (text or "").strip() or DEFAULT_PREVIEW_TEXT
+        own_script = self._voice_script(voice)
+        effective_lv = dict(language_voices or {})
+        effective_lv.pop(own_script, None)
+        self.speak(
+            sample,
+            engine="edge-tts",
+            voice=voice,
+            speed=speed,
+            volume=volume,
+            auto_detect_language=auto_detect_language,
+            language_voices=effective_lv,
+            chunk_timeout=chunk_timeout,
+            chunk_retries=chunk_retries,
         )
-        self.speak(sample, engine="edge-tts", voice=voice, speed=speed, volume=volume)
 
     def set_speed(self, speed: float) -> None:
         """Apply new playback speed immediately, even mid-sentence."""
@@ -424,13 +551,18 @@ class TTSEngine(QObject):
         except Exception as exc:
             logger.warning("Failed to switch audio device: %s", exc)
 
-    def toggle_pause(self) -> None:
+    def pause(self) -> None:
+        """Pause playback if currently playing (no-op otherwise)."""
         if self._state == "playing":
             if self._active_backend == "edge-tts":
                 self._player.pause()
             elif self._offline_thread:
                 self._offline_thread.pause()
             self._set_state("paused", "Paused")
+
+    def toggle_pause(self) -> None:
+        if self._state == "playing":
+            self.pause()
         elif self._state == "paused":
             if self._active_backend == "edge-tts":
                 self._player.play()
@@ -473,42 +605,35 @@ class TTSEngine(QObject):
         self.progress_changed.emit(idx / max(1, total), idx + 1, total)
 
         if self._active_backend == "windows-offline":
-            if self._offline_thread:
-                self._offline_thread.cancel()
-                self._offline_thread.wait(600)
-                self._offline_thread = None
+            self._retire_thread(self._offline_thread, wait_ms=200)
+            self._offline_thread = None
             self._start_offline(self._gen_id, idx, self._speed, fallback=False)
             return
 
         if idx in self._chunk_files and self._chunk_files[idx].exists():
             self._play_chunk(idx)
         else:
-            # Restart producer from idx so user doesn't wait for skipped chunks
-            if self._edge_thread:
-                self._edge_thread.cancel()
-                self._edge_thread.wait(500)
-                self._edge_thread = None
+            self._failed_from_idx = None
+            self._retire_thread(self._edge_thread, wait_ms=150)
+            self._edge_thread = None
             self._player.stop()
             self._player.setSource(QUrl())
             self._start_edge(self._gen_id, idx, self._voice)
 
     def stop(self, quiet: bool = False) -> None:
         self._gen_id += 1
-        if self._edge_thread:
-            self._edge_thread.cancel()
-            self._edge_thread.wait(500)
-            self._edge_thread = None
+        self._retire_thread(self._edge_thread, wait_ms=120)
+        self._edge_thread = None
 
-        if self._offline_thread:
-            self._offline_thread.cancel()
-            self._offline_thread.wait(800)
-            self._offline_thread = None
+        self._retire_thread(self._offline_thread, wait_ms=200)
+        self._offline_thread = None
 
         self._player.stop()
         self._player.setSource(QUrl())
         self._chunks = []
         self._chunk_files = {}
         self._current_idx = 0
+        self._failed_from_idx = None
         self._pending_seek_frac = None
         self._synth_done = False
         self._cleanup_temp_files()
@@ -519,6 +644,11 @@ class TTSEngine(QObject):
 
     def shutdown(self) -> None:
         self.stop(quiet=True)
+        for t in list(self._retired_threads):
+            try:
+                t.wait(400)
+            except Exception:
+                pass
         try:
             self._temp_dir.rmdir()
         except Exception:
@@ -527,6 +657,7 @@ class TTSEngine(QObject):
     def _start_edge(self, gen_id: int, start_idx: int, voice: str) -> None:
         self._active_backend = "edge-tts"
         self._synth_done = False
+        self._failed_from_idx = None
         self.engine_active.emit("edge-tts")
         self._set_state("loading", "Preparing neural voice…")
 
@@ -536,6 +667,9 @@ class TTSEngine(QObject):
             start_idx,
             voice,
             self._auto_detect_language,
+            self._language_voices,
+            self._chunk_timeout,
+            self._chunk_retries,
             self._temp_dir,
         )
         thread.chunk_ready.connect(self._on_edge_chunk)
@@ -568,10 +702,14 @@ class TTSEngine(QObject):
     def _on_edge_failed(self, gen_id: int, chunk_idx: int, reason: str) -> None:
         if gen_id != self._gen_id:
             return
-        logger.warning("Falling back to Windows offline TTS (%s)", reason)
-        self._player.stop()
-        self._player.setSource(QUrl())
-        self._start_offline(gen_id, chunk_idx, self._speed, fallback=True)
+        logger.warning("Edge chunk %d failed (%s)", chunk_idx, reason)
+        self._failed_from_idx = chunk_idx
+        # Only switch immediately if playback is currently waiting on this chunk!
+        # Otherwise let already-synthesized chunks finish speaking cleanly first.
+        if self._state == "loading" or self._current_idx >= chunk_idx:
+            self._player.stop()
+            self._player.setSource(QUrl())
+            self._start_offline(gen_id, self._current_idx, self._speed, fallback=True)
 
     def _play_chunk(self, idx: int) -> None:
         total = len(self._chunks)
@@ -585,6 +723,11 @@ class TTSEngine(QObject):
 
         path = self._chunk_files.get(idx)
         if not path or not path.exists():
+            if self._failed_from_idx is not None and idx >= self._failed_from_idx:
+                self._player.stop()
+                self._player.setSource(QUrl())
+                self._start_offline(self._gen_id, idx, self._speed, fallback=True)
+                return
             self._set_state("loading", f"Buffering sentence {idx + 1}/{total}…")
             return
 
@@ -616,9 +759,14 @@ class TTSEngine(QObject):
             self._play_chunk(nxt)
 
     def _on_media_error(self, _error: QMediaPlayer.Error, error_str: str) -> None:
-        logger.error("QMediaPlayer error: %s", error_str)
+        logger.error("QMediaPlayer error on chunk %d: %s", self._current_idx, error_str)
         self.error_occurred.emit(error_str)
-        self.stop()
+        if self._chunks and self._current_idx < len(self._chunks):
+            self._player.stop()
+            self._player.setSource(QUrl())
+            self._start_offline(self._gen_id, self._current_idx, self._speed, fallback=True)
+        else:
+            self.stop()
 
     def _start_offline(
         self, gen_id: int, start_idx: int, speed: float, fallback: bool

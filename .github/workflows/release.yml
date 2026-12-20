@@ -44,13 +44,81 @@ jobs:
             --hidden-import pyttsx3.drivers.sapi5 `
             --hidden-import stop_hook `
             --hidden-import offline_worker `
+            --hidden-import crash_reporter `
             app.py
           if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
           Copy-Item config.example.json dist\MadTTSWidget\config.example.json
           Copy-Item QUICKSTART.md dist\MadTTSWidget\QUICKSTART.md
+          Copy-Item CLAUDE-CODEX-SETUP.md dist\MadTTSWidget\CLAUDE-CODEX-SETUP.md
           Copy-Item LICENSE dist\MadTTSWidget\LICENSE
           Copy-Item mad_tts.ico dist\MadTTSWidget\mad_tts.ico
           Copy-Item Connect-Antigravity-Hook.bat dist\MadTTSWidget\Connect-Antigravity-Hook.bat
+
+      - name: Smoke-test frozen MadTTSWidget.exe on clean Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $distDir = "dist\MadTTSWidget"
+          $required = @(
+            "MadTTSWidget.exe",
+            "QUICKSTART.md",
+            "CLAUDE-CODEX-SETUP.md",
+            "config.example.json",
+            "LICENSE",
+            "mad_tts.ico",
+            "Connect-Antigravity-Hook.bat"
+          )
+          foreach ($f in $required) {
+            if (!(Test-Path (Join-Path $distDir $f))) { throw "Missing bundle file: $f" }
+          }
+
+          $smokeDir = Join-Path $env:RUNNER_TEMP "smoke_test_pkg"
+          if (Test-Path $smokeDir) { Remove-Item $smokeDir -Recurse -Force }
+          Copy-Item $distDir $smokeDir -Recurse
+
+          $exe = Join-Path $smokeDir "MadTTSWidget.exe"
+
+          # Test A: --stop-hook on frozen executable
+          $tPath = Join-Path $env:RUNNER_TEMP "smoke_transcript.jsonl"
+          $replyObj = @{ type = "PLANNER_RESPONSE"; content = "# Heading`nCheck https://example.com.`n``````python`nprint(1)`n```````nDone." }
+          ($replyObj | ConvertTo-Json -Compress) | Set-Content -Path $tPath -Encoding UTF8
+          $hookJson = (@{ transcriptPath = $tPath; conversationId = "vm-smoke"; lastUserInput = "hello" } | ConvertTo-Json -Compress)
+          $hookOut = $hookJson | & $exe --stop-hook
+          if ($LASTEXITCODE -ne 0) { throw "--stop-hook exited with $LASTEXITCODE" }
+          if (($hookOut | Out-String).Trim() -ne "{}") { throw "Unexpected --stop-hook stdout: $hookOut" }
+          $latestFile = Join-Path $smokeDir "data\latest_reply.txt"
+          $histFile = Join-Path $smokeDir "data\history.json"
+          if (!(Test-Path $latestFile) -or !(Test-Path $histFile)) { throw "Hook did not write data/latest_reply.txt or data/history.json" }
+          $latestTxt = Get-Content $latestFile -Raw -Encoding UTF8
+          if ($latestTxt -notmatch "Code block omitted\.") { throw "Expected 'Code block omitted.' in latest_reply.txt, got: $latestTxt" }
+
+          # Test B: Frozen GUI/HTTP boot in offscreen mode
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $proc = Start-Process -FilePath $exe -WorkingDirectory $smokeDir -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 500
+              if ($proc.HasExited) { throw "MadTTSWidget.exe exited early with code $($proc.ExitCode)" }
+              try {
+                $r = Invoke-RestMethod -Uri "http://127.0.0.1:18765/show" -Method Post -TimeoutSec 2
+                if ($r.ok -eq $true) { $ready = $true; break }
+              } catch {}
+            }
+            if (!$ready) { throw "MadTTSWidget.exe HTTP server did not become ready within 20s" }
+
+            $nr = Invoke-RestMethod -Uri "http://127.0.0.1:18765/new-reply" -Method Post -ContentType "application/json" -Body '{"text":"Smoke test reply","force":false}' -TimeoutSec 3
+            if ($nr.ok -ne $true) { throw "/new-reply failed" }
+            if (Test-Path (Join-Path $smokeDir "crash.log")) { throw "Unexpected crash.log created during smoke test" }
+            Write-Output "FROZEN_SMOKE_TEST_PASSED"
+          } finally {
+            if ($proc -and !$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }
+
+      - name: Package portable Windows ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
           Compress-Archive -Path dist\MadTTSWidget\* -DestinationPath MadTTSWidget-Windows.zip -Force
 
       - name: Upload ZIP to GitHub Release

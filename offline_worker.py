@@ -14,6 +14,10 @@ def main() -> int:
     parser.add_argument("--volume", type=float, default=1.0)
     args = parser.parse_args()
 
+    try:
+        sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     text = sys.stdin.read().strip()
     if not text:
         return 0
