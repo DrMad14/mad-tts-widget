@@ -172,5 +172,5 @@ jobs:
           EVENT_TAG: ${{ github.event.release.tag_name }}
           INPUT_TAG: ${{ inputs.release_tag }}
         run: |
-          $tag = if ($env:EVENT_TAG) { $env:EVENT_TAG } else { $env:INPUT_TAG }
-          gh release upload "$tag" MadTTSWidget-Windows.zip --clobber
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          gh release upload "$tag" MadTTSWidget-Windows.zip --repo "${{ github.repository }}" --clobber
