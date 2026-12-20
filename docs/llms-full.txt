@@ -1,4 +1,4 @@
-# Mad TTS Widget (v1.2.0) — Complete Reference
+# Mad TTS Widget (v1.3.0) — Complete Reference
 
 **What is Mad TTS Widget?** Mad TTS Widget is a free, open-source (GNU GPLv3) **Google Antigravity text-to-speech (TTS), voice, and read-aloud widget** for Windows 10 and Windows 11. Because Google Antigravity does not include a built-in Gemini-style "Listen" button, Mad TTS Widget was built specifically for Google Antigravity using its native `Stop` hook (`~/.gemini/config/hooks.json`)—giving users an always-on-top Floating Pill and Taskbar-Docked bar with 318+ unlimited Microsoft Edge neural voices (`edge-tts`), zero API keys or rate limits, automatic offline Windows fallback (`pyttsx3`), Bangla + English mixed-language segmentation, live headphone switching, and universal highlighted/clipboard reading.
 

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://drmad14.github.io/mad-tts-widget/"><strong>Launch Website &amp; Tutorials</strong></a> ·
-  <a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip"><strong>Download Portable Windows ZIP (v1.2.0)</strong></a>
+  <a href="https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip"><strong>Download Portable Windows ZIP (v1.3.0)</strong></a>
 </p>
 
 <p align="center">

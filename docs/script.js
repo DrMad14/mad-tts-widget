@@ -93,7 +93,7 @@ if ("modelContext" in navigator && typeof navigator.modelContext?.registerTool =
       inputSchema: { type: "object", properties: {} },
       async execute() {
         return {
-          version: "1.2.0",
+          version: "1.3.0",
           downloadUrl: "https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip",
           releasesUrl: "https://github.com/DrMad14/mad-tts-widget/releases/latest",
           platform: "Windows 10 / Windows 11 (64-bit)",

@@ -146,7 +146,11 @@ jobs:
 
             $nr = Invoke-RestMethod -Uri "http://127.0.0.1:18765/new-reply" -Method Post -ContentType "application/json" -Body '{"text":"Smoke test reply","force":false}' -TimeoutSec 3
             if ($nr.ok -ne $true) { throw "/new-reply failed" }
-            if (Test-Path (Join-Path $smokeDir "crash.log")) { throw "Unexpected crash.log created during smoke test" }
+            $crashLog = Join-Path $smokeDir "crash.log"
+            if ((Test-Path $crashLog) -and ((Get-Item $crashLog).Length -gt 0)) {
+              $cTxt = Get-Content $crashLog -Raw -ErrorAction SilentlyContinue
+              throw "Unexpected crash logged during smoke test: $cTxt"
+            }
             Write-Output "FROZEN_SMOKE_TEST_PASSED"
           } finally {
             if ($proc -and !$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }

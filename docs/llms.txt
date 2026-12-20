@@ -8,7 +8,7 @@
 
 ## Downloads & Source
 
-- [Portable Windows ZIP (v1.2.0 — No Python Required)](https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip): Direct download for Windows 10 and Windows 11.
+- [Portable Windows ZIP (v1.3.0 — No Python Required)](https://github.com/DrMad14/mad-tts-widget/releases/latest/download/MadTTSWidget-Windows.zip): Direct download for Windows 10 and Windows 11.
 - [GitHub Releases](https://github.com/DrMad14/mad-tts-widget/releases): All tagged builds and release notes.
 - [GitHub Repository](https://github.com/DrMad14/mad-tts-widget): Full source code under GNU GPLv3.
 
