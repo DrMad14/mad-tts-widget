@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional existing release tag to upload ZIP to (e.g. v1.2.0)"
+        description: "Optional existing release tag to upload ZIP to (e.g. v1.3.0)"
         required: false
         default: ""
 
@@ -53,12 +53,32 @@ jobs:
           Copy-Item LICENSE dist\MadTTSWidget\LICENSE
           Copy-Item mad_tts.ico dist\MadTTSWidget\mad_tts.ico
           Copy-Item Connect-Antigravity-Hook.bat dist\MadTTSWidget\Connect-Antigravity-Hook.bat
+          Compress-Archive -Path dist\MadTTSWidget\* -DestinationPath MadTTSWidget-Windows.zip -Force
 
-      - name: Smoke-test frozen MadTTSWidget.exe on clean Windows
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MadTTSWidget-Windows
+          path: MadTTSWidget-Windows.zip
+
+  test-clean-windows:
+    needs: build-windows
+    runs-on: windows-latest
+    steps:
+      - name: Download portable Windows ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: MadTTSWidget-Windows
+          path: artifact
+
+      - name: Smoke-test frozen MadTTSWidget.exe on clean Windows (no Python setup)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $distDir = "dist\MadTTSWidget"
+          $smokeDir = Join-Path $env:RUNNER_TEMP "smoke_test_pkg"
+          if (Test-Path $smokeDir) { Remove-Item $smokeDir -Recurse -Force }
+          Expand-Archive -Path "artifact\MadTTSWidget-Windows.zip" -DestinationPath $smokeDir -Force
+
           $required = @(
             "MadTTSWidget.exe",
             "QUICKSTART.md",
@@ -69,35 +89,52 @@ jobs:
             "Connect-Antigravity-Hook.bat"
           )
           foreach ($f in $required) {
-            if (!(Test-Path (Join-Path $distDir $f))) { throw "Missing bundle file: $f" }
+            if (!(Test-Path (Join-Path $smokeDir $f))) { throw "Missing bundle file: $f" }
           }
-
-          $smokeDir = Join-Path $env:RUNNER_TEMP "smoke_test_pkg"
-          if (Test-Path $smokeDir) { Remove-Item $smokeDir -Recurse -Force }
-          Copy-Item $distDir $smokeDir -Recurse
 
           $exe = Join-Path $smokeDir "MadTTSWidget.exe"
 
-          # Test A: --stop-hook on frozen executable
+          # Test A: --stop-hook with redirected stdin/stdout (matching Antigravity hook invocation)
           $tPath = Join-Path $env:RUNNER_TEMP "smoke_transcript.jsonl"
           $replyObj = @{ type = "PLANNER_RESPONSE"; content = "# Heading`nCheck https://example.com.`n``````python`nprint(1)`n```````nDone." }
           ($replyObj | ConvertTo-Json -Compress) | Set-Content -Path $tPath -Encoding UTF8
           $hookJson = (@{ transcriptPath = $tPath; conversationId = "vm-smoke"; lastUserInput = "hello" } | ConvertTo-Json -Compress)
-          $hookOut = $hookJson | & $exe --stop-hook
-          if ($LASTEXITCODE -ne 0) { throw "--stop-hook exited with $LASTEXITCODE" }
-          if (($hookOut | Out-String).Trim() -ne "{}") { throw "Unexpected --stop-hook stdout: $hookOut" }
+
+          $psi = New-Object System.Diagnostics.ProcessStartInfo
+          $psi.FileName = $exe
+          $psi.Arguments = "--stop-hook"
+          $psi.WorkingDirectory = $smokeDir
+          $psi.UseShellExecute = $false
+          $psi.RedirectStandardInput = $true
+          $psi.RedirectStandardOutput = $true
+          $psi.RedirectStandardError = $true
+          $psi.CreateNoWindow = $true
+
+          $p = [System.Diagnostics.Process]::Start($psi)
+          $p.StandardInput.Write($hookJson)
+          $p.StandardInput.Close()
+          if (!$p.WaitForExit(15000)) {
+            $p.Kill()
+            throw "--stop-hook timed out after 15s"
+          }
+          $hookOut = $p.StandardOutput.ReadToEnd().Trim()
+          $hookErr = $p.StandardError.ReadToEnd().Trim()
+          if ($p.ExitCode -ne 0) { throw "--stop-hook exited with $($p.ExitCode): $hookErr" }
+          if ($hookOut -ne "{}") { throw "Unexpected --stop-hook stdout: '$hookOut' (stderr: '$hookErr')" }
+
           $latestFile = Join-Path $smokeDir "data\latest_reply.txt"
           $histFile = Join-Path $smokeDir "data\history.json"
           if (!(Test-Path $latestFile) -or !(Test-Path $histFile)) { throw "Hook did not write data/latest_reply.txt or data/history.json" }
           $latestTxt = Get-Content $latestFile -Raw -Encoding UTF8
           if ($latestTxt -notmatch "Code block omitted\.") { throw "Expected 'Code block omitted.' in latest_reply.txt, got: $latestTxt" }
+          Write-Output "STOP_HOOK_SMOKE_PASSED"
 
           # Test B: Frozen GUI/HTTP boot in offscreen mode
           $env:QT_QPA_PLATFORM = "offscreen"
           $proc = Start-Process -FilePath $exe -WorkingDirectory $smokeDir -PassThru
           try {
             $ready = $false
-            for ($i = 0; $i -lt 40; $i++) {
+            for ($i = 0; $i -lt 50; $i++) {
               Start-Sleep -Milliseconds 500
               if ($proc.HasExited) { throw "MadTTSWidget.exe exited early with code $($proc.ExitCode)" }
               try {
@@ -105,7 +142,7 @@ jobs:
                 if ($r.ok -eq $true) { $ready = $true; break }
               } catch {}
             }
-            if (!$ready) { throw "MadTTSWidget.exe HTTP server did not become ready within 20s" }
+            if (!$ready) { throw "MadTTSWidget.exe HTTP server did not become ready within 25s" }
 
             $nr = Invoke-RestMethod -Uri "http://127.0.0.1:18765/new-reply" -Method Post -ContentType "application/json" -Body '{"text":"Smoke test reply","force":false}' -TimeoutSec 3
             if ($nr.ok -ne $true) { throw "/new-reply failed" }
@@ -115,14 +152,17 @@ jobs:
             if ($proc -and !$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
           }
 
-      - name: Package portable Windows ZIP
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          Compress-Archive -Path dist\MadTTSWidget\* -DestinationPath MadTTSWidget-Windows.zip -Force
+  publish-release:
+    needs: test-clean-windows
+    if: github.event_name == 'release' || inputs.release_tag != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download portable Windows ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: MadTTSWidget-Windows
 
       - name: Upload ZIP to GitHub Release
-        if: github.event_name == 'release' || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EVENT_TAG: ${{ github.event.release.tag_name }}
@@ -130,10 +170,3 @@ jobs:
         run: |
           $tag = if ($env:EVENT_TAG) { $env:EVENT_TAG } else { $env:INPUT_TAG }
           gh release upload "$tag" MadTTSWidget-Windows.zip --clobber
-
-      - name: Upload workflow artifact (manual runs)
-        if: github.event_name != 'release' && inputs.release_tag == ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: MadTTSWidget-Windows
-          path: MadTTSWidget-Windows.zip

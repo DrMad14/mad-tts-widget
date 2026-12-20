@@ -124,7 +124,7 @@ def _notify_widget(port: int, text: str, force: bool) -> None:
 
 def main() -> None:
     try:
-        raw_stdin = sys.stdin.read()
+        raw_stdin = sys.stdin.read() if sys.stdin is not None else ""
         payload = json.loads(raw_stdin) if raw_stdin.strip() else {}
     except Exception:
         payload = {}
@@ -167,8 +167,12 @@ def main() -> None:
     except Exception:
         pass
 
-    sys.stdout.write("{}\n")
-    sys.stdout.flush()
+    try:
+        if sys.stdout is not None:
+            sys.stdout.write("{}\n")
+            sys.stdout.flush()
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":
